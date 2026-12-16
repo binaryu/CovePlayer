@@ -29,6 +29,8 @@ class _SettingsTabState extends State<_SettingsTab> {
   @override
   void initState() {
     super.initState();
+    preferences.trakt.addListener(_refreshServiceStatus);
+    preferences.simkl.addListener(_refreshServiceStatus);
     if (isWindowsDesktop) {
       _externalMpvConfigStore.addListener(_onExternalMpvConfigChanged);
       unawaited(_externalMpvConfigStore.restore().catchError((_) {}));
@@ -37,6 +39,8 @@ class _SettingsTabState extends State<_SettingsTab> {
 
   @override
   void dispose() {
+    preferences.trakt.removeListener(_refreshServiceStatus);
+    preferences.simkl.removeListener(_refreshServiceStatus);
     _windowsHighlightTimer?.cancel();
     if (isWindowsDesktop) {
       _externalMpvConfigStore.removeListener(_onExternalMpvConfigChanged);
@@ -401,7 +405,7 @@ class _SettingsTabState extends State<_SettingsTab> {
       children: _backupTiles(context),
     ),
     _SettingsDestination.sync => CoveSettingsSection(
-      title: context.l10n.text('同步'),
+      title: context.l10n.text('第三方服务与同步'),
       children: _syncTiles(context),
     ),
     _SettingsDestination.lanRemote => const LanRemoteSettingsContent(),
@@ -2761,6 +2765,25 @@ class _SettingsTabState extends State<_SettingsTab> {
     CoveSettingsChoice(value: BufferByteLimit.mib128, label: '128 MiB'),
   ];
 
+  void _refreshServiceStatus() {
+    if (mounted) setState(() {});
+  }
+
+  String get _traktStatus => preferences.trakt.connected ? '已登录' : preferences.trakt.config.hasTraktCredentials ? '未登录' : '未配置';
+  String get _simklStatus => preferences.simkl.connected ? '已登录' : preferences.simkl.config.hasSimklClientId ? '未登录' : '未配置';
+  String get _dandanStatus {
+    if (preferences.customDanmuApiEndpoints.isNotEmpty) return '已配置';
+    return preferences.hasBuiltInDandan ? '内置' : '未配置';
+  }
+
+  void _openDanmuServices(BuildContext context) {
+    Navigator.of(context).push(CoveRoute<void>(
+      preference: preferences.motionPreference,
+      pageTransition: preferences.pageTransition,
+      builder: (_) => DanmuApiEndpointsPage(preferences: preferences),
+    ));
+  }
+
   List<Widget> _syncTiles(BuildContext context) => [
     ..._calendarTiles(context),
     CoveSettingsTile(
@@ -2778,14 +2801,20 @@ class _SettingsTabState extends State<_SettingsTab> {
     CoveSettingsTile(
       icon: Icons.sync_alt_outlined,
       title: context.l10n.text('Trakt 同步'),
-      subtitle: context.l10n.text('设备授权及单向已看同步'),
+      subtitle: _traktStatus,
       onTap: () => Navigator.of(context).pushNamed(AppRoutes.traktAccount),
     ),
     CoveSettingsTile(
       icon: Icons.sync_alt_outlined,
       title: 'Simkl 同步',
-      subtitle: '账户授权及播放进度同步',
+      subtitle: _simklStatus,
       onTap: () => Navigator.of(context).pushNamed(AppRoutes.simklAccount),
+    ),
+    CoveSettingsTile(
+      icon: Icons.chat_bubble_outline,
+      title: '弹弹Play',
+      subtitle: _dandanStatus,
+      onTap: () => _openDanmuServices(context),
     ),
     CoveSettingsTile(
       icon: Icons.phonelink_ring_outlined,

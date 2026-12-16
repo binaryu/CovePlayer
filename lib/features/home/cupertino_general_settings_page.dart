@@ -1,7 +1,7 @@
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart' show Icons, TextEditingController;
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 
 import '../../app/cove_cupertino_design.dart';
@@ -271,163 +271,6 @@ class CupertinoGeneralSettingsPage extends StatelessWidget {
     }
   }
 
-  Future<void> _editTmdbApi(BuildContext context) async {
-    final address = TextEditingController(
-      text: preferences.tmdbApiBaseUrl == 'https://api.themoviedb.org'
-          ? ''
-          : preferences.tmdbApiBaseUrl,
-    );
-    final token = TextEditingController();
-    try {
-      final save = await showCoveAdaptiveSheet<bool>(
-        context,
-        builder: (sheetContext) => SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    CupertinoButton(
-                      onPressed: () => Navigator.pop(sheetContext),
-                      child: const Text('取消'),
-                    ),
-                    const Expanded(
-                      child: Center(
-                        child: Text(
-                          'TMDB API 地址',
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ),
-                    CupertinoButton(
-                      onPressed: () => Navigator.pop(sheetContext, true),
-                      child: const Text('保存'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                CupertinoTextField(
-                  controller: address,
-                  padding: const EdgeInsets.all(14),
-                  placeholder: '自定义 TMDB API 地址（留空使用默认）',
-                  keyboardType: TextInputType.url,
-                ),
-                const SizedBox(height: 12),
-                CupertinoTextField(
-                  controller: token,
-                  padding: const EdgeInsets.all(14),
-                  placeholder: 'Token（选填）',
-                  obscureText: true,
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  '用于请求推荐、搜索和详情等 TMDB 数据；留空使用默认服务。',
-                  style: TextStyle(color: CupertinoColors.secondaryLabel),
-                ),
-                const SizedBox(height: 18),
-                CupertinoButton(
-                  onPressed: address.clear,
-                  child: const Text('重置为默认地址'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-      if (save != true) return;
-      await preferences.setTmdbApiBaseUrl(
-        address.text.trim().isEmpty
-            ? 'https://api.themoviedb.org'
-            : address.text,
-      );
-      if (token.text.trim().isNotEmpty) {
-        await preferences.setTmdbUserToken(token.text);
-      }
-    } on Object catch (error) {
-      if (context.mounted) {
-        showCoveFeedback(
-          context,
-          '无法保存 TMDB 配置：$error',
-          severity: CoveFeedbackSeverity.error,
-        );
-      }
-    } finally {
-      address.dispose();
-      token.dispose();
-    }
-  }
-
-  Future<void> _editTmdbImage(BuildContext context) async {
-    final address = TextEditingController(text: preferences.tmdbImageBaseUrl);
-    try {
-      final save = await showCoveAdaptiveSheet<bool>(
-        context,
-        builder: (sheetContext) => SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    CupertinoButton(
-                      onPressed: () => Navigator.pop(sheetContext),
-                      child: const Text('取消'),
-                    ),
-                    const Expanded(
-                      child: Center(
-                        child: Text(
-                          'TMDB 图片地址',
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ),
-                    CupertinoButton(
-                      onPressed: () => Navigator.pop(sheetContext, true),
-                      child: const Text('保存'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                CupertinoTextField(
-                  controller: address,
-                  padding: const EdgeInsets.all(14),
-                  placeholder: 'https://image.tmdb.org/t/p',
-                  keyboardType: TextInputType.url,
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  '用于加载 TMDB 海报、背景图和 Logo 图片。',
-                  style: TextStyle(color: CupertinoColors.secondaryLabel),
-                ),
-                const SizedBox(height: 18),
-                CupertinoButton(
-                  onPressed: () => address.text = 'https://image.tmdb.org/t/p',
-                  child: const Text('重置为默认地址'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-      if (save == true) {
-        await preferences.setTmdbImageBaseUrl(address.text);
-      }
-    } on Object catch (error) {
-      if (context.mounted) {
-        showCoveFeedback(
-          context,
-          '无法保存 TMDB 图片地址：$error',
-          severity: CoveFeedbackSeverity.error,
-        );
-      }
-    } finally {
-      address.dispose();
-    }
-  }
-
   Widget _choice<T>(
     BuildContext context, {
     required String title,
@@ -566,21 +409,6 @@ class CupertinoGeneralSettingsPage extends StatelessWidget {
         CoveSettingsSection(
           title: context.l10n.text('网络'),
           children: [
-            CoveSettingsTile(
-              icon: Icons.tune_outlined,
-              title: 'TMDB API 地址',
-              subtitle:
-                  preferences.tmdbApiBaseUrl == 'https://api.themoviedb.org'
-                  ? '默认'
-                  : preferences.tmdbApiBaseUrl,
-              onTap: () => _editTmdbApi(context),
-            ),
-            CoveSettingsTile(
-              icon: Icons.tune_outlined,
-              title: 'TMDB 图片地址',
-              subtitle: preferences.tmdbImageBaseUrl,
-              onTap: () => _editTmdbImage(context),
-            ),
             CoveSettingsSwitchTile(
               icon: Icons.tune_outlined,
               title: '忽略证书错误',

@@ -591,9 +591,7 @@ extension AppPreferencesRestore on AppPreferences {
     _danmakuMatchPolicy = AppPreferences._danmakuMatchPolicyFor(
       values[AppPreferences._danmakuMatchPolicyKey],
     );
-    _danmuApiEndpoints = _withConfiguredDanmuApi(
-      _danmuApiEndpointsFor(values[AppPreferences._danmuApiEndpointsKey]),
-    );
+    _danmuApiEndpoints = _danmuApiEndpointsFor(values[AppPreferences._danmuApiEndpointsKey]);
     _defaultOrientation =
         _playerDefaultOrientationFor(
           values[AppPreferences._defaultOrientationKey],
@@ -864,6 +862,7 @@ extension AppPreferencesRestore on AppPreferences {
     _cupertinoHomePageSelection = _cupertinoHomePageSelectionFor(
       values[AppPreferences._cupertinoHomePageSelectionKey],
     );
+    await Future.wait([trakt.load(), simkl.load()]);
     _reportRestoreFailures(failedKeys);
     notifyListeners();
   }

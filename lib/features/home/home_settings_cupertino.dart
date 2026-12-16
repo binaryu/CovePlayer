@@ -177,13 +177,19 @@ extension _CupertinoSettings on _SettingsTabState {
               CupertinoColors.systemTeal,
               () => _openDestination(context, _SettingsDestination.backup),
             ),
+          ],
+        ),
+        AppleSettingsSection(
+          title: context.l10n.text('第三方服务'),
+          children: [
             destination(
               'Trakt',
               CupertinoIcons.arrow_2_circlepath,
               CupertinoColors.systemRed,
               () => Navigator.of(context).pushNamed(AppRoutes.traktAccount),
+              showValueOnPhone: true,
               subtitle: context.l10n.text(
-                preferences.trakt.connected ? '已连接' : '未连接',
+                _traktStatus,
               ),
             ),
             destination(
@@ -191,6 +197,7 @@ extension _CupertinoSettings on _SettingsTabState {
               CupertinoIcons.film,
               CupertinoColors.systemBlue,
               () => _openTmdbSettings(context),
+              showValueOnPhone: true,
               subtitle: context.l10n.text(
                 preferences.tmdbReadAccessToken.trim().isEmpty ? '未配置' : '已配置',
               ),
@@ -209,6 +216,16 @@ extension _CupertinoSettings on _SettingsTabState {
               CupertinoIcons.arrow_2_circlepath,
               CupertinoColors.systemBlue,
               () => Navigator.of(context).pushNamed(AppRoutes.simklAccount),
+              subtitle: _simklStatus,
+              showValueOnPhone: true,
+            ),
+            destination(
+              '弹弹Play',
+              CupertinoIcons.text_bubble_fill,
+              CupertinoColors.systemTeal,
+              () => _openDanmuServices(context),
+              subtitle: _dandanStatus,
+              showValueOnPhone: true,
             ),
             destination(
               '追剧日历',

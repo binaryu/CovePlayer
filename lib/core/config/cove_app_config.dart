@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:cryptography/cryptography.dart';
+
 /// Build-time application service configuration.
 ///
 /// The local JSON file is consumed by the release tooling and is never added
@@ -30,21 +34,22 @@ class CoveAppConfig {
       traktClientId.isNotEmpty && traktClientSecret.isNotEmpty;
   bool get hasSimklClientId => simklClientId.isNotEmpty;
 
-  static const _compiled = CoveAppConfig(
-    tmdbReadAccessToken: String.fromEnvironment('COVE_TMDB_READ_ACCESS_TOKEN'),
-    dandanPlayBaseUrl: String.fromEnvironment(
-      'COVE_DANDAN_PLAY_BASE_URL',
-      defaultValue: 'https://api.dandanplay.net',
-    ),
-    dandanPlayAppId: String.fromEnvironment('COVE_DANDAN_PLAY_APP_ID'),
-    dandanPlayAppSecret: String.fromEnvironment('COVE_DANDAN_PLAY_APP_SECRET'),
-    traktClientId: String.fromEnvironment('COVE_TRAKT_CLIENT_ID'),
-    traktClientSecret: String.fromEnvironment('COVE_TRAKT_CLIENT_SECRET'),
-    simklClientId: String.fromEnvironment('COVE_SIMKL_CLIENT_ID'),
-    sentryDsn: String.fromEnvironment('COVE_SENTRY_DSN'),
-  );
-
-  static Future<CoveAppConfig> load() async => _compiled;
+  static Future<CoveAppConfig> load() async {
+    const payload = String.fromEnvironment('COVE_SERVICE_BUNDLE');
+    const key = String.fromEnvironment('COVE_SERVICE_KEY');
+    if (payload.isEmpty && key.isEmpty) return const CoveAppConfig();
+    final cipher = AesGcm.with256bits();
+    final box = SecretBox.fromConcatenation(
+      base64Decode(payload),
+      nonceLength: cipher.nonceLength,
+      macLength: cipher.macAlgorithm.macLength,
+    );
+    final bytes = await cipher.decrypt(
+      box,
+      secretKey: SecretKey(base64Decode(key)),
+    );
+    return fromJson(jsonDecode(utf8.decode(bytes)));
+  }
 
   static CoveAppConfig fromJson(Object? value) {
     if (value is! Map) return const CoveAppConfig();

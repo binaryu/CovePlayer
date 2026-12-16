@@ -148,9 +148,6 @@ extension AppPreferencesBackup on AppPreferences {
     'danmakuHeatmapEnabled': _danmakuHeatmapEnabled,
     'danmakuConvertToSimplified': _danmakuConvertToSimplified,
     'danmakuMatchPolicy': _danmakuMatchPolicy.name,
-    'danmuApiEndpoints': _danmuApiEndpoints
-        .map((endpoint) => endpoint.toJson())
-        .toList(),
     'decoderPreference': _decoderPreference.name,
     'mpvDecoderPreference': _mpvDecoderPreference.name,
     'exoVideoDecoderPreference': _exoVideoDecoderPreference.name,
@@ -705,9 +702,6 @@ extension AppPreferencesBackup on AppPreferences {
     _danmakuMatchPolicy = AppPreferences._danmakuMatchPolicyFor(
       value['danmakuMatchPolicy'] as String?,
     );
-    if (value.containsKey('danmuApiEndpoints')) {
-      _danmuApiEndpoints = _danmuApiEndpointsFromBackup(value['danmuApiEndpoints'])!;
-    }
     _decoderPreference =
         _decoderPreferenceFor(value['decoderPreference'] as String?) ??
         DecoderPreference.automatic;

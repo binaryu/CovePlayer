@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../config/cove_app_config.dart';
+import '../storage/service_credentials.dart';
 import '../network/cove_http_client.dart';
 import '../storage/cove_secure_storage.dart';
 
@@ -277,7 +278,7 @@ class TraktDeviceCode {
 }
 
 class TraktService extends ChangeNotifier {
-  TraktService(this.config, {http.Client? client})
+  TraktService(this.defaults, {http.Client? client})
     : _client =
           client ??
           CoveNetworkSecurity.createClient(service: CoveNetworkService.trakt);
@@ -293,7 +294,24 @@ class TraktService extends ChangeNotifier {
   static const _watchedThresholdKey = 'trakt_watched_threshold_percent';
   static const _pendingKey = 'trakt_pending_history';
 
-  final CoveAppConfig config;
+  final CoveAppConfig defaults;
+  final credentials = ServiceCredentials('trakt');
+  CoveAppConfig get config => credentials.active
+      ? CoveAppConfig(traktClientId: credentials.id, traktClientSecret: credentials.secret)
+      : defaults;
+
+  Future<void> changeApplication(String id, String secret, bool active) async {
+    await load();
+    if (active && (id.isEmpty || secret.isEmpty)) {
+      throw const FormatException('请完整填写应用凭据');
+    }
+    if (credentials.active != active ||
+        active && (credentials.id != id || credentials.secret != secret)) {
+      await disconnect();
+    }
+    await credentials.save(id, secret, active);
+    notifyListeners();
+  }
   final http.Client _client;
   static const _dataCacheDuration = Duration(minutes: 15);
   Future<void>? _loading;
@@ -474,6 +492,7 @@ class TraktService extends ChangeNotifier {
   });
 
   Future<void> _restore() async {
+    await credentials.load();
     final values = await Future.wait([
       coveSecureStorage.read(key: _accountKey),
       coveSecureStorage.read(key: _followsKey),
@@ -633,6 +652,8 @@ class TraktService extends ChangeNotifier {
   Future<void> disconnect() async {
     await load();
     await _historyOperation.catchError((Object _) {});
+    await _playbackOperation.catchError((Object _) {});
+    await _refreshing;
     await Future.wait([
       coveSecureStorage.delete(key: _accountKey),
       coveSecureStorage.delete(key: _syncKey),

@@ -26,7 +26,7 @@ Android 使用 AGP 9.0.1 Built-in Kotlin。`sentry_flutter` 当前仍会触发�
 Copy-Item config/cove_config.json.example config/cove_config.json
 ```
 
-本地文件可配置 TMDB、弹弹 Play、Sentry 和 Trakt。在 `config/cove_config.json` 的 `trakt.clientId`、`trakt.clientSecret` 填写 Trakt 应用授权信息，再用下述脚本构建；留空时相关功能会明确提示未配置。文件已被 Git 忽略，构建脚本会将其转换为 `--dart-define`；不要提交、打印或写入发布说明。编译进客户端的凭据仍可被提取。公开发行默认不注入弹弹 Play 和 Trakt 的客户端密钥；只有凭据所有者明确接受可提取风险时才使用下述开关。若需要保护密钥，应另行部署授权代理。
+本地文件可配置 TMDB、弹弹 Play、Simkl、Sentry 和 Trakt。在 `config/cove_config.json` 的 `trakt.clientId`、`trakt.clientSecret` 填写 Trakt 应用授权信息，再用下述脚本构建；留空时相关功能会明确提示未配置。文件已被 Git 忽略，构建脚本通过 `tool/seal_services.dart` 生成临时构建配置；不要提交、打印或写入发布说明。编译进客户端的凭据仍可被提取。本地打包脚本默认不注入弹弹 Play 和 Trakt 的客户端密钥；只有凭据所有者明确接受可提取风险时才使用下述开关。若需要保护密钥，应另行部署授权代理。
 
 Trakt 账户授权用于已看同步；Android TV 的“Trakt 我的”使用设备码授权，手机、平板和桌面端使用浏览器授权回调。Trakt 应用需要登记精确的 `coveplayer://oauth/trakt` 回调地址，Windows 桌面端还需要系统 WebView2。账户设置中的已看同步默认关闭；开启后，服务端剧集看完且系列具有 TMDB ID 和季集号时，优先用剧集 TMDB ID 向 Trakt 发送完成 scrobble，否则用系列 TMDB ID 与季集号单向写入已看历史。失败记录留在本机，可在账户页查看并手动重试；本地视频和无法可靠匹配的剧集不会按标题猜测上报。Trakt 令牌和待同步队列不进入 WebDAV 偏好备份。
 
@@ -41,10 +41,9 @@ Trakt 账户授权用于已看同步；Android TV 的“Trakt 我的”使用设
 ```powershell
 flutter build apk --release
 flutter build windows --release
-flutter build web --release
 ```
 
-Windows 必须分发完整的 `build/windows/x64/runner/Release/`；Web 必须部署完整的 `build/web/`，并在服务端允许目标站点的 CORS。
+Windows 必须分发完整的 `build/windows/x64/runner/Release/`。
 
 本地 Beta 统一使用：
 
@@ -52,7 +51,7 @@ Windows 必须分发完整的 `build/windows/x64/runner/Release/`；Web 必须�
 .\tool\package_beta_release.ps1
 ```
 
-脚本默认生成 Android ARM64、Android TV ARMv7、Windows x64 便携包与安装程序、Web ZIP。`-SkipWeb` 可跳过 Web，`-SkipWindowsInstaller` 可跳过 Windows 安装程序；`-UpdateLogPath <文件>` 可附带更新日志。`-AllowClientDandanSecret` 与 `-AllowClientTraktSecret` 分别显式注入本地弹弹 Play 和 Trakt 凭据，包括可提取的密钥；未启用时对应功能显示未配置。发布版本为 `<version>-<9 位 Git 哈希>+<Git 提交数>`，产物如 `CovePlayer_android_<发布版本>_arm64-v8a.apk`，输出位于 `dist/CovePlayer_<发布版本>/`。`pubspec.yaml` 中的 `+1` 是非发布构建的占位值，发布时 Android `versionCode` 使用完整 Git 历史的提交数；旧日期编号的 APK 无法被较小 `versionCode` 的新包直接覆盖升级。正式发布保持 `vX.Y.Z` 标签和独立的发布阶段。
+脚本默认生成 Android ARM64、Android TV ARMv7、Windows x64 便携包与安装程序。`-SkipWindowsInstaller` 可跳过 Windows 安装程序；`-UpdateLogPath <文件>` 可附带更新日志。`-AllowClientDandanSecret` 与 `-AllowClientTraktSecret` 分别显式注入本地弹弹 Play 和 Trakt 凭据，包括可提取的密钥；未启用时对应功能显示未配置。发布版本为 `<version>-<9 位 Git 哈希>+<Git 提交数>`，产物如 `CovePlayer_android_<发布版本>_arm64-v8a.apk`，输出位于 `dist/CovePlayer_<发布版本>/`。`pubspec.yaml` 中的 `+1` 是非发布构建的占位值，发布时 Android `versionCode` 使用完整 Git 历史的提交数；旧日期编号的 APK 无法被较小 `versionCode` 的新包直接覆盖升级。正式发布保持 `vX.Y.Z` 标签和独立的发布阶段。
 
 Windows 便携包通过根目录的 `CovePlayer.portable` 标记启用 `userdata/`；安装版使用系统用户数据目录。
 
@@ -104,7 +103,6 @@ CI 执行架构检查、格式检查、静态分析和测试。只修改文档�
 - Android：覆盖升级、前后台、方向/PiP、Media3/MPV、字幕弹幕与离线下载；
 - Android TV/Cast：遥控器焦点、解码能力、发现、断连与转码回退；
 - Windows：DPI/多显示器、窗口恢复、媒体键、字幕、libmpv 生命周期；
-- Web：登录、CORS、格式不支持、字幕、续播与全屏；
 - 服务与来源：Emby/Jellyfin、根路径与 `/emby`、SMB/WebDAV Range 和取消。
 
 未完成实际验收的平台不得在发布说明中宣称已支持。
@@ -114,8 +112,10 @@ CI 执行架构检查、格式检查、静态分析和测试。只修改文档�
 | 工作流 | 触发 | 作用 |
 | --- | --- | --- |
 | `.github/workflows/ci.yml` | `main` 推送、Pull Request | 常规质量检查 |
-| `.github/workflows/release.yml` | 手动或 `v*` 标签 | 手动运行仅生成测试构建，版本标签构建 Android、Windows、Web 并按签名状态发布 |
+| `.github/workflows/release.yml` | 手动或 `v*` 标签 | 手动运行仅生成测试构建，版本标签构建 Android 和 Windows 并按签名状态发布 |
 | `.github/workflows/build-libmpv-candidate.yml` | 手动 | 生成 libmpv 候选包 |
+
+Release 工作流从 Actions Secrets 读取 `COVE_TMDB_READ_ACCESS_TOKEN`、`COVE_TRAKT_CLIENT_ID`、`COVE_TRAKT_CLIENT_SECRET`、`COVE_SIMKL_CLIENT_ID`、`COVE_DANDAN_PLAY_APP_ID` 和 `COVE_DANDAN_PLAY_APP_SECRET`。Trakt 和弹弹 Play 各自的两项必须成对填写。未配置的服务不内置凭据。Simkl 回调地址为 `coveplayer://oauth/simkl`。Android 和 Windows 构建使用 AES-GCM 打包配置，解密材料也会随客户端分发，只能避免直接明文存放。仅配置服务商允许分发的应用信息。
 
 全量测试在 Verify 工作流中执行。Release 工作流单独执行静态分析和构建，手动运行不使用正式签名，也不会创建 Release。正式签名通过 Settings → Secrets and variables → Actions 配置上文四项 Secrets。编译进客户端的配置可被提取，不适合存放私密服务凭据。
 

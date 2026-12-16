@@ -105,14 +105,26 @@ jobs:
             echo "::warning::Release signing secrets are not fully configured. Release-mode Beta APK artifacts with the test signing certificate will be retained, but no GitHub Release will be created."
           fi
 
+      - name: Prepare service configuration
+        shell: bash
+        env: &service-config
+          COVE_TMDB_READ_ACCESS_TOKEN: ${{ secrets.COVE_TMDB_READ_ACCESS_TOKEN }}
+          COVE_TRAKT_CLIENT_ID: ${{ secrets.COVE_TRAKT_CLIENT_ID }}
+          COVE_TRAKT_CLIENT_SECRET: ${{ secrets.COVE_TRAKT_CLIENT_SECRET }}
+          COVE_SIMKL_CLIENT_ID: ${{ secrets.COVE_SIMKL_CLIENT_ID }}
+          COVE_DANDAN_PLAY_APP_ID: ${{ secrets.COVE_DANDAN_PLAY_APP_ID }}
+          COVE_DANDAN_PLAY_APP_SECRET: ${{ secrets.COVE_DANDAN_PLAY_APP_SECRET }}
+          COVE_SENTRY_DSN: ${{ secrets.COVE_SENTRY_DSN }}
+        run: |
+          set -euo pipefail
+          dart tool/seal_services.dart "$RUNNER_TEMP/cove-services.json"
+
       - name: Build APK
         env:
           COVE_KEYSTORE_PATH: ${{ runner.temp }}/cove-release.jks
           COVE_KEYSTORE_PASSWORD: ${{ steps.signing.outputs.signed == 'true' && secrets.COVE_KEYSTORE_PASSWORD || '' }}
           COVE_KEY_ALIAS: ${{ steps.signing.outputs.signed == 'true' && secrets.COVE_KEY_ALIAS || '' }}
           COVE_KEY_PASSWORD: ${{ steps.signing.outputs.signed == 'true' && secrets.COVE_KEY_PASSWORD || '' }}
-          COVE_TMDB_READ_ACCESS_TOKEN: ${{ secrets.COVE_TMDB_READ_ACCESS_TOKEN }}
-          COVE_SENTRY_DSN: ${{ secrets.COVE_SENTRY_DSN }}
         shell: bash
         run: |
           set -euo pipefail
@@ -123,10 +135,7 @@ jobs:
             "--build-name=${{ steps.version.outputs.build_name }}" \
             "--build-number=${{ steps.version.outputs.build_number }}" \
             "--dart-define=COVE_BUILD_VERSION=${{ steps.version.outputs.release_name }}" \
-            "--dart-define=COVE_TMDB_READ_ACCESS_TOKEN=${COVE_TMDB_READ_ACCESS_TOKEN:-}" \
-            "--dart-define=COVE_SENTRY_DSN=${COVE_SENTRY_DSN:-}" \
-            --dart-define=COVE_DANDAN_PLAY_APP_ID= \
-            --dart-define=COVE_DANDAN_PLAY_APP_SECRET=
+            "--dart-define-from-file=$RUNNER_TEMP/cove-services.json"
 
       - name: Verify formal APK signature
         if: steps.signing.outputs.signed == 'true'
@@ -185,20 +194,21 @@ jobs:
         shell: pwsh
         run: choco install innosetup --no-progress --yes
 
+      - name: Prepare service configuration
+        shell: bash
+        env: *service-config
+        run: |
+          set -euo pipefail
+          flutter pub get
+          dart tool/seal_services.dart "$RUNNER_TEMP/cove-services.json"
+
       - name: Build Windows release
-        env:
-          COVE_TMDB_READ_ACCESS_TOKEN: ${{ secrets.COVE_TMDB_READ_ACCESS_TOKEN }}
-          COVE_SENTRY_DSN: ${{ secrets.COVE_SENTRY_DSN }}
         shell: pwsh
         run: |
           $dartDefines = @(
-            "--dart-define=COVE_TMDB_READ_ACCESS_TOKEN=$env:COVE_TMDB_READ_ACCESS_TOKEN"
-            "--dart-define=COVE_SENTRY_DSN=$env:COVE_SENTRY_DSN"
-            '--dart-define=COVE_DANDAN_PLAY_APP_ID='
-            '--dart-define=COVE_DANDAN_PLAY_APP_SECRET='
+            "--dart-define-from-file=$env:RUNNER_TEMP/cove-services.json"
             "--dart-define=COVE_BUILD_VERSION=${{ needs.android.outputs.release_name }}"
           )
-          flutter pub get
           flutter build windows --release @dartDefines
           $releaseName = "${{ needs.android.outputs.release_name }}"
           $portableDirectory = "release\CovePlayer_windows_${releaseName}_x64"
@@ -221,55 +231,10 @@ jobs:
           path: release/
           if-no-files-found: error
 
-  web:
-    name: Web package
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    needs: android
-
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: 3.47.2
-          channel: stable
-          cache: true
-
-      - name: Build Web release
-        env:
-          COVE_TMDB_READ_ACCESS_TOKEN: ${{ secrets.COVE_TMDB_READ_ACCESS_TOKEN }}
-          COVE_SENTRY_DSN: ${{ secrets.COVE_SENTRY_DSN }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          flutter pub get
-          flutter build web --release \
-            "--dart-define=COVE_TMDB_READ_ACCESS_TOKEN=${COVE_TMDB_READ_ACCESS_TOKEN:-}" \
-            "--dart-define=COVE_SENTRY_DSN=${COVE_SENTRY_DSN:-}" \
-            --dart-define=COVE_DANDAN_PLAY_APP_ID= \
-            --dart-define=COVE_DANDAN_PLAY_APP_SECRET= \
-            "--dart-define=COVE_BUILD_VERSION=${{ needs.android.outputs.release_name }}"
-          mkdir -p release
-          asset="CovePlayer_web_${{ needs.android.outputs.release_name }}.zip"
-          (
-            cd build/web
-            zip -r "../../release/${asset}" .
-          )
-
-      - name: Upload Web artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: web
-          path: release/
-          if-no-files-found: error
-
   metadata:
     name: Release manifest and notes
     runs-on: ubuntu-latest
-    needs: [android, windows, web]
+    needs: [android, windows]
 
     steps:
       - name: Check out source

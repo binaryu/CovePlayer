@@ -1927,7 +1927,11 @@ class _CupertinoResourcesPageState extends State<CupertinoResourcesPage> {
           ),
           const SizedBox(height: 22),
           Builder(
-            builder: (anchorContext) => CupertinoButton.filled(
+            builder: (anchorContext) => CupertinoButton(
+              minimumSize: const Size(44, 44),
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+              borderRadius: BorderRadius.circular(28),
+              color: CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context),
               onPressed: hasHiddenServers
                   ? () => unawaited(
                       widget.preferences.setShowPrivateServers(true),
@@ -1951,6 +1955,11 @@ class _CupertinoResourcesPageState extends State<CupertinoResourcesPage> {
                     : hasActiveFilter
                     ? context.l10n.text('显示全部')
                     : context.l10n.text('添加资源'),
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: CupertinoColors.label.resolveFrom(context),
+                ),
               ),
             ),
           ),

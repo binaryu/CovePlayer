@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../config/cove_app_config.dart';
+import '../storage/service_credentials.dart';
 import '../network/cove_http_client.dart';
 import '../storage/cove_secure_storage.dart';
 
@@ -34,7 +35,7 @@ class SimklPlaybackRecord {
 }
 
 class SimklService extends ChangeNotifier {
-  SimklService(this.config);
+  SimklService(this.defaults);
 
   static const callbackScheme = 'coveplayer';
   static const redirectUri = 'coveplayer://oauth/simkl';
@@ -45,7 +46,24 @@ class SimklService extends ChangeNotifier {
     defaultValue: '0.1.0',
   );
 
-  final CoveAppConfig config;
+  final CoveAppConfig defaults;
+  final credentials = ServiceCredentials('simkl');
+  CoveAppConfig get config => credentials.active
+      ? CoveAppConfig(simklClientId: credentials.id)
+      : defaults;
+
+  Future<void> changeApplication(String id, String secret, bool active) async {
+    await load();
+    if (active && (id.isEmpty)) {
+      throw const FormatException('请完整填写应用凭据');
+    }
+    if (credentials.active != active ||
+        active && (credentials.id != id || credentials.secret != secret)) {
+      await disconnect();
+    }
+    await credentials.save(id, secret, active);
+    _notify();
+  }
   final _client = CoveNetworkSecurity.createClient(
     service: CoveNetworkService.simkl,
   );
@@ -74,6 +92,7 @@ class SimklService extends ChangeNotifier {
   });
 
   Future<void> _load() async {
+    await credentials.load();
     final values = await Future.wait([
       coveSecureStorage.read(key: _accountKey),
       coveSecureStorage.read(key: _syncKey),

@@ -188,10 +188,10 @@ extension AppPreferencesValidation on AppPreferences {
   List<DanmuApiEndpoint> _withConfiguredDanmuApi(
     List<DanmuApiEndpoint> endpoints,
   ) {
-    if (!_config.hasDandanPlayCredentials) return endpoints;
+    if (!hasBuiltInDandan) return endpoints;
     final configured = DanmuApiEndpoint.tryParse(
       name: '弹弹Play',
-      baseUrl: _config.dandanPlayBaseUrl,
+      baseUrl: 'https://api.dandanplay.net',
       appId: _config.dandanPlayAppId,
       appSecret: _config.dandanPlayAppSecret,
     );
@@ -199,9 +199,6 @@ extension AppPreferencesValidation on AppPreferences {
     final filtered = endpoints
         .where((endpoint) => endpoint.baseUrl != configured.baseUrl)
         .toList();
-    if (filtered.length >= AppPreferences.maxDanmuApiEndpoints) {
-      return endpoints;
-    }
     return List<DanmuApiEndpoint>.unmodifiable([configured, ...filtered]);
   }
 

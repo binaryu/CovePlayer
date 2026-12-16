@@ -41,6 +41,9 @@ class AppPreferences extends ChangeNotifier {
       _config = config ?? const CoveAppConfig();
 
   final CoveAppConfig _config;
+  bool get hasBuiltInDandan => _config.hasDandanPlayCredentials &&
+      _config.dandanPlayBaseUrl == 'https://api.dandanplay.net';
+
   String _tmdbUserToken = '';
   String _tmdbApiBaseUrl = 'https://api.themoviedb.org';
   String _tmdbImageBaseUrl = 'https://image.tmdb.org/t/p';
@@ -833,7 +836,8 @@ class AppPreferences extends ChangeNotifier {
   bool get danmakuHeatmapEnabled => _danmakuHeatmapEnabled;
   bool get danmakuConvertToSimplified => _danmakuConvertToSimplified;
   DanmakuMatchPolicy get danmakuMatchPolicy => _danmakuMatchPolicy;
-  List<DanmuApiEndpoint> get danmuApiEndpoints =>
+  List<DanmuApiEndpoint> get danmuApiEndpoints => _withConfiguredDanmuApi(customDanmuApiEndpoints);
+  List<DanmuApiEndpoint> get customDanmuApiEndpoints =>
       List<DanmuApiEndpoint>.unmodifiable(_danmuApiEndpoints);
   DecoderPreference get decoderPreference => _decoderPreference;
   DecoderPreference get mpvDecoderPreference => _mpvDecoderPreference;
@@ -887,7 +891,8 @@ class AppPreferences extends ChangeNotifier {
   CupertinoHomePageSelection? get cupertinoHomePageSelection =>
       _cupertinoHomePageSelection;
   String get tmdbReadAccessToken =>
-      _tmdbUserToken.isNotEmpty ? _tmdbUserToken : _config.tmdbReadAccessToken;
+      _tmdbUserToken.isNotEmpty ? _tmdbUserToken : hasBuiltInTmdb ? _config.tmdbReadAccessToken : '';
+  bool get hasBuiltInTmdb => _tmdbApiBaseUrl == 'https://api.themoviedb.org' && _config.tmdbReadAccessToken.isNotEmpty;
   bool get hasTmdbUserToken => _tmdbUserToken.isNotEmpty;
   String get tmdbApiBaseUrl => _tmdbApiBaseUrl;
   String get tmdbImageBaseUrl => _tmdbImageBaseUrl;

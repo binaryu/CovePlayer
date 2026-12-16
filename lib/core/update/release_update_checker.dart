@@ -18,6 +18,7 @@ abstract interface class ReleaseUpdateChecker {
 enum ReleaseUpdateStatus {
   updateAvailable,
   upToDate,
+  noStableRelease,
   invalidCurrentVersion,
   unavailable,
 }
@@ -49,6 +50,9 @@ class ReleaseUpdateCheck {
          currentVersion: currentVersion,
          latestVersion: latestVersion,
        );
+
+  const ReleaseUpdateCheck.noStableRelease()
+    : this._(ReleaseUpdateStatus.noStableRelease);
 
   const ReleaseUpdateCheck.invalidCurrentVersion()
     : this._(ReleaseUpdateStatus.invalidCurrentVersion);
@@ -140,27 +144,48 @@ class GitHubReleaseUpdateChecker implements ReleaseUpdateChecker {
       if (!abort.isCompleted) abort.complete();
     });
     try {
-      final request =
-          http.AbortableRequest(
-              'GET',
-              latestReleaseEndpoint,
-              abortTrigger: abort.future,
-            )
-            ..followRedirects = false
-            ..maxRedirects = 0
-            ..headers.addAll(
-              withCovePlayerUserAgent({
-                'Accept': 'application/vnd.github+json',
-                'X-GitHub-Api-Version': '2022-11-28',
-              }),
-            );
-      final response = await httpClient.send(request);
+      Future<http.StreamedResponse> fetch(Uri endpoint) {
+        final request =
+            http.AbortableRequest('GET', endpoint, abortTrigger: abort.future)
+              ..followRedirects = false
+              ..maxRedirects = 0
+              ..headers.addAll(
+                withCovePlayerUserAgent({
+                  'Accept': 'application/vnd.github+json',
+                  'X-GitHub-Api-Version': '2022-11-28',
+                }),
+              );
+        return httpClient.send(request);
+      }
+
+      final response = await fetch(latestReleaseEndpoint);
+      if (response.statusCode == 404) {
+        await _discard(response);
+        final list = await fetch(
+          latestReleaseEndpoint.resolve('../releases?per_page=1'),
+        );
+        if (list.statusCode != 200) {
+          await _discard(list);
+          return const ReleaseUpdateCheck.unavailable();
+        }
+        final entries = await _readPayload(list, abort);
+        if (entries is List &&
+            (entries.isEmpty ||
+                (entries.first is Map &&
+                    entries.first['prerelease'] == true))) {
+          return const ReleaseUpdateCheck.noStableRelease();
+        }
+        return const ReleaseUpdateCheck.unavailable();
+      }
       if (response.statusCode != 200) {
         await _discard(response);
         return const ReleaseUpdateCheck.unavailable();
       }
 
       final payload = await _readPayload(response, abort);
+      if (payload is! Map<String, dynamic>) {
+        return const ReleaseUpdateCheck.unavailable();
+      }
       final release = _parseStableRelease(payload);
       if (release == null) return const ReleaseUpdateCheck.unavailable();
       if (release.compareTo(current) <= 0) {
@@ -193,7 +218,7 @@ class GitHubReleaseUpdateChecker implements ReleaseUpdateChecker {
     }
   }
 
-  Future<Map<String, dynamic>> _readPayload(
+  Future<Object?> _readPayload(
     http.StreamedResponse response,
     Completer<void> abort,
   ) async {
@@ -210,14 +235,7 @@ class GitHubReleaseUpdateChecker implements ReleaseUpdateChecker {
       }
       bytes.addAll(chunk);
     }
-    final value = jsonDecode(utf8.decode(bytes));
-    if (value is! Map) throw const _InvalidReleaseResponse();
-    final result = <String, dynamic>{};
-    for (final entry in value.entries) {
-      if (entry.key is! String) throw const _InvalidReleaseResponse();
-      result[entry.key as String] = entry.value;
-    }
-    return result;
+    return jsonDecode(utf8.decode(bytes));
   }
 
   ReleaseVersion? _parseStableRelease(Map<String, dynamic> payload) {

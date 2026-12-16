@@ -1,7 +1,7 @@
 <div align="center">
   <h1>CovePlayer</h1>
   <p><strong>面向 Emby 与 Jellyfin 的跨平台媒体客户端</strong></p>
-  <p>连接自己的媒体服务器，在 Android、Windows 和 Web 上浏览与播放媒体。</p>
+  <p>连接自己的媒体服务器，在 Android 和 Windows 上浏览与播放媒体。</p>
   <p>
     <a href="https://github.com/qianqi32/CovePlayer/releases"><img alt="Release" src="https://img.shields.io/github/v/release/qianqi32/CovePlayer?style=flat-square&amp;label=release"></a>
     <a href="https://github.com/qianqi32/CovePlayer/actions/workflows/ci.yml"><img alt="Verify" src="https://img.shields.io/github/actions/workflow/status/qianqi32/CovePlayer/ci.yml?style=flat-square&amp;label=verify"></a>
@@ -42,8 +42,7 @@ Media3 遇到解码资源被回收，或在播放中检测到可由其他系统�
 | --- | --- | --- |
 | Android | 主要交付平台 | API 26+；Media3 默认，MPV/MDK 可选；离线缓存播放保持 Media3；Cast 依赖设备可用的 Google Play 服务 |
 | Windows | 可构建与发布 | x64；MediaKit/libmpv、DLNA 投屏、原生 minidump 诊断和触屏播放器手势；同时提供无需安装的便携 ZIP 与无需管理员权限的安装程序 |
-| Web | 可构建与发布 | 播放受浏览器编解码能力和服务端 CORS 限制；不支持 SMB 的 socket/本机代理路径 |
-| Android TV | 提供 ARMv7/ARM64 包 | 同样要求 API 26+；遥控器与实际解码能力仍需目标设备验收 |
+| Android TV | 预览版，提供 ARMv7/ARM64 包 | 同样要求 API 26+；遥控器与实际解码能力仍需目标设备验收 |
 | Linux / iOS | 未承诺交付 | 当前仓库没有完整构建与验收链路 |
 
 ## 快速开始
@@ -55,6 +54,8 @@ flutter pub get
 flutter devices
 flutter run -d <设备 ID>
 ```
+
+在手机的「设置 → 第三方服务」或桌面的「同步」中配置 TMDB、Trakt、Simkl 和弹弹Play。官方构建可内置四项服务的配置，用户可自行替换 TMDB、Trakt 和 Simkl 的应用凭据。TMDB 可填写 API Key 或读取访问令牌，自定义 API 地址会收到该凭据。Trakt 需要 Client ID 和 Client Secret，Simkl 需要 Client ID，申请时请复制各账户页的回调地址。更换应用需重新登录，Trakt 待同步记录会清除。进入「弹弹Play → 添加弹幕 API」即可粘贴兼容的服务地址，无需申请弹弹Play 应用。用户填写的应用凭据和弹幕地址仅在本机保存，不随偏好导出或同步。
 
 开发者配置、平台构建、正式签名和发布流程见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。
 

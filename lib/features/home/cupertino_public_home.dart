@@ -313,7 +313,7 @@ class _CupertinoPublicHomeState extends State<CupertinoPublicHome> {
                   if (featured.isEmpty) quickActions,
                   if (!_client.isConfigured)
                     const CoveCupertinoStatus(
-                      message: '此安装包未配置 TMDB，公开推荐暂不可用。\n连接服务器或打开本地文件即可开始浏览。',
+                      message: '在设置中配置 TMDB，即可浏览公开推荐。',
                     ),
                   if (_client.isConfigured) ...[
                     for (final category in TmdbDiscoveryCategory.values) ...[
@@ -361,13 +361,17 @@ class _CupertinoPublicHomeState extends State<CupertinoPublicHome> {
     child: Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(icon, size: 18),
+        Icon(icon, size: 18, color: CupertinoColors.secondaryLabel.resolveFrom(context)),
         const SizedBox(width: 8),
         Flexible(
           child: Text(
             context.l10n.text(title),
             maxLines: 1,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: CupertinoColors.label.resolveFrom(context),
+            ),
           ),
         ),
       ],

@@ -411,7 +411,10 @@ class TmdbClient {
     if (!RegExp(r'^(movie|tv|search|discover|trending|genre|person|collection|find|list|watch|configuration)(/[a-zA-Z0-9_-]+)*$').hasMatch(endpoint)) {
       throw const FormatException('组件不支持此 TMDB 接口');
     }
-    return _get('/3/$endpoint', query: query);
+    final parameters = Map<String, String>.of(query)..removeWhere(
+      (key, _) => const {'api_key', 'access_token', 'session_id', 'guest_session_id', 'callback'}.contains(key.toLowerCase()),
+    );
+    return _get('/3/$endpoint', query: parameters);
   }
 
   Future<Map<String, dynamic>> _get(
@@ -469,15 +472,13 @@ class TmdbClient {
     }
     late final http.Response response;
     try {
-      response = await _client
-          .get(
-            uri,
-            headers: withCovePlayerUserAgent({
-              if (!apiKey) 'Authorization': 'Bearer $credential',
-              'Accept': 'application/json',
-            }),
-          )
-          .timeout(requestTimeout);
+      final request = http.Request('GET', uri)
+        ..followRedirects = false
+        ..headers.addAll(withCovePlayerUserAgent({
+          if (!apiKey) 'Authorization': 'Bearer $credential',
+          'Accept': 'application/json',
+        }));
+      response = await _client.send(request).then(http.Response.fromStream).timeout(requestTimeout);
     } on http.ClientException {
       throw const TmdbApiException(
         null,

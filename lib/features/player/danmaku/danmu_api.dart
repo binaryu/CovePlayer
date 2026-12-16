@@ -885,7 +885,7 @@ class DanmuApiClient {
     bool followRedirects = true,
   }) => _withNetworkErrors(() async {
     final request = http.Request('GET', uri)
-      ..followRedirects = followRedirects
+      ..followRedirects = followRedirects && endpoint?.protocol != DanmuApiProtocol.dandanPlay
       ..headers.addAll(_requestHeaders(headers, uri, endpoint));
     return http.Response.fromStream(await _client.send(request));
   });
@@ -895,13 +895,13 @@ class DanmuApiClient {
     required Map<String, String> headers,
     required String body,
     DanmuApiEndpoint? endpoint,
-  }) => _withNetworkErrors(
-    () => _client.post(
-      uri,
-      headers: _requestHeaders(headers, uri, endpoint),
-      body: body,
-    ),
-  );
+  }) => _withNetworkErrors(() async {
+    final request = http.Request('POST', uri)
+      ..followRedirects = endpoint?.protocol != DanmuApiProtocol.dandanPlay
+      ..headers.addAll(_requestHeaders(headers, uri, endpoint))
+      ..body = body;
+    return http.Response.fromStream(await _client.send(request));
+  });
 
   Map<String, String> _requestHeaders(
     Map<String, String> headers,
@@ -910,6 +910,9 @@ class DanmuApiClient {
   ) {
     final result = withCovePlayerUserAgent(headers);
     if (endpoint?.protocol != DanmuApiProtocol.dandanPlay) return result;
+    if (uri.origin != 'https://api.dandanplay.net') {
+      throw const FormatException('弹弹Play 签名仅用于官方地址');
+    }
     final appId = endpoint!.appId.trim();
     final appSecret = endpoint.appSecret.trim();
     final timestamp = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;

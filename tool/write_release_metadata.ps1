@@ -16,7 +16,6 @@ param(
     [Parameter(Mandatory)]
     [ValidateSet('signed', 'test-release')]
     [string]$AndroidSigning,
-    [bool]$IncludeWeb = $true,
     [bool]$IncludeWindowsInstaller = $true,
     [string]$UpdateLogPath
 )
@@ -83,18 +82,9 @@ if ($IncludeWindowsInstaller) {
         portable = $false
     }
 }
-if ($IncludeWeb) {
-    $artifactSpecifications += [ordered]@{
-        name = "CovePlayer_web_${ReleaseName}.zip"
-        platform = 'web'
-        architecture = 'browser'
-        format = 'zip'
-        portable = $false
-    }
-}
 
 $expectedNames = @($artifactSpecifications | ForEach-Object { $_.name })
-$metadataNames = @('SHA256SUMS.txt', 'RELEASE_NOTES.md', 'release-manifest.json', $noticeName, $licenseName)
+$metadataNames = @('RELEASE_NOTES.md', 'release-manifest.json', $noticeName, $licenseName)
 if ($hasUpdateLog) {
     $metadataNames += $updateLogName
 }
@@ -123,7 +113,6 @@ $artifacts = foreach ($specification in $artifactSpecifications) {
         portable = $specification.portable
         signing = if ($specification.platform -like 'android*') { $AndroidSigning } else { 'not-applicable' }
         sizeBytes = $file.Length
-        sha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
     }
 }
 
@@ -139,13 +128,11 @@ $manifest = [ordered]@{
     artifacts = @($artifacts)
     thirdPartyNotices = [ordered]@{
         name = $noticeName
-        sha256 = (Get-FileHash -LiteralPath (Join-Path $releaseRoot $noticeName) -Algorithm SHA256).Hash.ToLowerInvariant()
     }
 }
 if ($hasUpdateLog) {
     $manifest['updateLog'] = [ordered]@{
         name = $updateLogName
-        sha256 = (Get-FileHash -LiteralPath (Join-Path $releaseRoot $updateLogName) -Algorithm SHA256).Hash.ToLowerInvariant()
     }
 }
 $manifestPath = Join-Path $releaseRoot 'release-manifest.json'
@@ -156,13 +143,17 @@ $noteLines.Add("# CovePlayer $displayVersion")
 $noteLines.Add('')
 $noteLines.Add("Android signing: $AndroidSigning")
 $noteLines.Add('')
-$noteLines.Add('## Artifacts')
+$noteLines.Add('## 下载指引')
 $noteLines.Add('')
-$noteLines.Add('| File | Target | SHA-256 |')
-$noteLines.Add('| --- | --- | --- |')
+$noteLines.Add('- Android 手机和平板请下载 ARM64 APK，要求 Android 8.0 或以上。')
+$noteLines.Add('- Android TV 为预览版，32 位设备使用 ARMv7 APK，64 位系统使用 ARM64 APK。')
+$noteLines.Add('- Windows x64 可选择安装程序或便携 ZIP。便携版请完整解压后运行。')
+$noteLines.Add('')
+$noteLines.Add('| 文件 | 平台 |')
+$noteLines.Add('| --- | --- |')
 foreach ($artifact in $artifacts) {
     $target = "$($artifact.platform) / $($artifact.architecture)"
-    $noteLines.Add("| $($artifact.name) | $target | $($artifact.sha256) |")
+    $noteLines.Add("| $($artifact.name) | $target |")
 }
 $noteLines.Add('')
 $noteLines.Add('## Installation and rollback')
@@ -173,23 +164,9 @@ if ($AndroidSigning -eq 'signed') {
     $noteLines.Add('- Android APKs are release-mode Beta artifacts using the fixed application id com.coveplayer.app and signed with the local debug certificate. They must not be used as an upgrade channel for formal releases because the test certificate differs from the formal release certificate.')
 }
 $noteLines.Add('- Extract the Windows ZIP as a whole. Its top-level directory contains the complete portable application layout.')
-if ($IncludeWeb) {
-    $noteLines.Add('- Deploy the complete Web ZIP to the same HTTPS origin configured for the media server CORS policy.')
-}
 $noteLines.Add('- Keep THIRD_PARTY_NOTICES.md with the release. The same notice is also available from About > Open-source acknowledgements inside the app.')
 $noteLines.Add('- CovePlayer never installs updates automatically. Roll back by selecting an earlier formally signed release from the release history.')
 $notesPath = Join-Path $releaseRoot 'RELEASE_NOTES.md'
 Set-Content -LiteralPath $notesPath -Value $noteLines -Encoding utf8
 
-$checksumNames = @($expectedNames + 'release-manifest.json' + 'RELEASE_NOTES.md' + $noticeName)
-if ($hasUpdateLog) {
-    $checksumNames += $updateLogName
-}
-$checksumNames = $checksumNames | Sort-Object
-$checksumLines = foreach ($name in $checksumNames) {
-    $hash = (Get-FileHash -LiteralPath (Join-Path $releaseRoot $name) -Algorithm SHA256).Hash.ToLowerInvariant()
-    "$hash *$name"
-}
-Set-Content -LiteralPath (Join-Path $releaseRoot 'SHA256SUMS.txt') -Value $checksumLines -Encoding utf8
-
-Write-Host "已生成发布清单、发布说明和 SHA256SUMS.txt：$releaseRoot"
+Write-Host "已生成发布清单和发布说明：$releaseRoot"

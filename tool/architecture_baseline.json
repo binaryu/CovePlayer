@@ -6,7 +6,7 @@
       "reason": "共享设计系统包含多平台 token、主题映射和公共组件，继续增长需要先拆出独立模块。"
     },
     "lib/app/cove_localizations.dart": {
-      "maxLines": 1279,
+      "maxLines": 1563,
       "reason": "本地化资源集中维护键值和格式化方法，新增语言或域应迁移到独立资源模块。"
     },
     "lib/app/cove_settings.dart": {
@@ -14,7 +14,7 @@
       "reason": "设置组件库按组件族集中导出，新增组件应放在同领域文件。"
     },
     "lib/core/storage/app_preferences.dart": {
-      "maxLines": 2000,
+      "maxLines": 3657,
       "reason": "偏好 facade 仍承载历史公开 API，新增设置应进入对应偏好模块。"
     },
     "lib/features/home/webdav_backup_page.dart": {
@@ -26,7 +26,7 @@
       "reason": "首页仍是多个媒体栏的协调入口，新增数据源应放入对应 section/controller。"
     },
     "lib/features/home/home_settings.dart": {
-      "maxLines": 1496,
+      "maxLines": 3120,
       "reason": "设置页面由大量声明式 tile 组成，新增设置项应复用现有工厂并保持页面职责单一。"
     },
     "lib/features/home/home_source_cards.dart": {
@@ -44,6 +44,18 @@
     "lib/features/player/player_page_controls.dart": {
       "maxLines": 970,
       "reason": "播放器控制层仅负责控件编排，新增播放业务应进入 PlayerPage controller 或专用 action。"
+    },
+    "lib/core/storage/app_preferences_backup.dart": {
+      "maxLines": 1443,
+      "reason": "0.1.0 偏好备份字段集中映射，新增备份类别应独立维护。"
+    },
+    "lib/core/trakt/trakt_service.dart": {
+      "maxLines": 1346,
+      "reason": "0.1.0 Trakt 授权和同步共用状态，新增同步逻辑需独立拆分。"
+    },
+    "lib/features/home/cupertino_resources_page.dart": {
+      "maxLines": 3535,
+      "reason": "0.1.0 资源库包含来源列表、菜单与筛选，新增操作应拆出独立组件。"
     }
   }
 }

@@ -212,6 +212,8 @@ class _AboutPageState extends State<AboutPage> {
         );
       case ReleaseUpdateStatus.upToDate:
         showCoveFeedback(context, context.l10n.text('当前已是最新稳定版本'));
+      case ReleaseUpdateStatus.noStableRelease:
+        showCoveFeedback(context, context.l10n.text('暂无正式版本'));
       case ReleaseUpdateStatus.invalidCurrentVersion:
       case ReleaseUpdateStatus.unavailable:
         showCoveFeedback(context, context.l10n.text('暂时无法检查更新'));

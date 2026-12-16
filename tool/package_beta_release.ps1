@@ -3,7 +3,6 @@ param(
     # Client credentials are recoverable from distributed packages.
     [switch]$AllowClientDandanSecret,
     [switch]$AllowClientTraktSecret,
-    [switch]$SkipWeb,
     [switch]$SkipWindowsInstaller,
     [string]$UpdateLogPath
 )
@@ -40,7 +39,6 @@ $releaseName = "$buildName+$buildNumber"
 $releaseDirectory = Join-Path $repoRoot "dist\CovePlayer_$releaseName"
 $androidOutput = Join-Path $repoRoot 'build\app\outputs\flutter-apk'
 $windowsOutput = Join-Path $repoRoot 'build\windows\x64\runner\Release'
-$webOutput = Join-Path $repoRoot 'build\web'
 $configPath = Join-Path $repoRoot 'config\cove_config.json'
 
 if (-not [string]::IsNullOrWhiteSpace($UpdateLogPath) -and
@@ -126,17 +124,13 @@ if ($AllowClientTraktSecret) {
         throw '启用 Trakt 客户端凭据时必须同时配置 clientId 和 clientSecret。'
     }
 }
-$dartDefines = @(
-    "--dart-define=COVE_BUILD_VERSION=$releaseName"
-    "--dart-define=COVE_TMDB_READ_ACCESS_TOKEN=$tmdbToken"
-    "--dart-define=COVE_DANDAN_PLAY_BASE_URL=$dandanBaseUrl"
-    "--dart-define=COVE_DANDAN_PLAY_APP_ID=$dandanAppId"
-    "--dart-define=COVE_DANDAN_PLAY_APP_SECRET=$dandanAppSecret"
-    "--dart-define=COVE_SENTRY_DSN=$sentryDsn"
-    "--dart-define=COVE_TRAKT_CLIENT_ID=$traktClientId"
-    "--dart-define=COVE_TRAKT_CLIENT_SECRET=$traktClientSecret"
-    "--dart-define=COVE_SIMKL_CLIENT_ID=$simklClientId"
-)
+$services = @{
+    tmdb = @{ readAccessToken = $tmdbToken }
+    dandanPlay = @{ baseUrl = $dandanBaseUrl; appId = $dandanAppId; appSecret = $dandanAppSecret }
+    trakt = @{ clientId = $traktClientId; clientSecret = $traktClientSecret }
+    simkl = @{ clientId = $simklClientId }
+    sentry = @{ dsn = $sentryDsn }
+}
 
 $signingValues = @(
     $env:COVE_KEYSTORE_PATH,
@@ -155,20 +149,21 @@ if ($hasFormalAndroidSigning -and -not (Test-Path -LiteralPath $env:COVE_KEYSTOR
 $androidBuildType = 'release'
 $androidAssetSuffix = if ($hasFormalAndroidSigning) { '' } else { '-test-release' }
 
+$bundlePath = Join-Path ([IO.Path]::GetTempPath()) "$([guid]::NewGuid()).json"
 Push-Location $repoRoot
 try {
+    $services | ConvertTo-Json -Compress | dart tool/seal_services.dart $bundlePath --stdin
+    if ($LASTEXITCODE -ne 0) { throw '服务配置打包失败。' }
+    $dartDefines = @("--dart-define-from-file=$bundlePath", "--dart-define=COVE_BUILD_VERSION=$releaseName")
     & flutter build apk "--$androidBuildType" --target-platform android-arm,android-arm64 --split-per-abi -P force-version-code-ignoring-abi=true "--build-name=$buildName" "--build-number=$buildNumber" @dartDefines --no-pub
     if ($LASTEXITCODE -ne 0) { throw 'Android Beta Release 构建失败。' }
 
     & flutter build windows --release @dartDefines --no-pub
     if ($LASTEXITCODE -ne 0) { throw 'Windows Release 构建失败。' }
 
-    if (-not $SkipWeb) {
-        & flutter build web --release @dartDefines --no-pub
-        if ($LASTEXITCODE -ne 0) { throw 'Web Release 构建失败。' }
-    }
 } finally {
     Pop-Location
+    if (Test-Path -LiteralPath $bundlePath) { Remove-Item -LiteralPath $bundlePath }
 }
 
 $sources = @{
@@ -176,9 +171,6 @@ $sources = @{
     "CovePlayer_android-tv_${releaseName}_armeabi-v7a$androidAssetSuffix.apk" = Join-Path $androidOutput "app-armeabi-v7a-$androidBuildType.apk"
 }
 $requiredSources = @($sources.Values) + @($windowsOutput)
-if (-not $SkipWeb) {
-    $requiredSources += $webOutput
-}
 $requiredSources | ForEach-Object {
     if (-not (Test-Path -LiteralPath $_)) {
         throw "缺少构建产物：$_"
@@ -242,15 +234,6 @@ if (-not $SkipWindowsInstaller) {
     $assets.Add($windowsInstallerAsset)
 }
 
-$webAsset = "CovePlayer_web_${releaseName}.zip"
-if (-not $SkipWeb) {
-    $webArchive = Join-Path $releaseDirectory $webAsset
-    if (Test-Path -LiteralPath $webArchive) {
-        Remove-Item -LiteralPath $webArchive -Force
-    }
-    Compress-Archive -Path (Join-Path $webOutput '*') -DestinationPath $webArchive -CompressionLevel Optimal
-    $assets.Add($webAsset)
-}
 
 $metadataParameters = @{
     ReleaseDirectory = $releaseDirectory
@@ -259,7 +242,6 @@ $metadataParameters = @{
     BuildNumber = $buildNumber
     ReleaseStage = $releaseStage
     AndroidSigning = if ($hasFormalAndroidSigning) { 'signed' } else { 'test-release' }
-    IncludeWeb = (-not $SkipWeb)
     IncludeWindowsInstaller = (-not $SkipWindowsInstaller)
 }
 if (-not [string]::IsNullOrWhiteSpace($UpdateLogPath)) {
@@ -268,5 +250,5 @@ if (-not [string]::IsNullOrWhiteSpace($UpdateLogPath)) {
 & (Join-Path $PSScriptRoot 'write_release_metadata.ps1') @metadataParameters
 if ($LASTEXITCODE -ne 0) { throw '发布元数据生成失败。' }
 
-$artifactCount = 3 + [int](-not $SkipWeb) + [int](-not $SkipWindowsInstaller)
-Write-Host "已生成 $artifactCount 个发布产物、许可证清单、发布说明、发布清单和 SHA256SUMS.txt：$releaseDirectory"
+$artifactCount = 3 + [int](-not $SkipWindowsInstaller)
+Write-Host "已生成 $artifactCount 个发布产物、许可证清单、发布说明、发布清单：$releaseDirectory"

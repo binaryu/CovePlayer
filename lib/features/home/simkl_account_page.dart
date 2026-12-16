@@ -16,6 +16,7 @@ import '../../app/cove_settings.dart';
 import '../../app/device_capabilities.dart';
 import '../../core/simkl/simkl_service.dart';
 import 'cupertino_home_components.dart';
+import 'service_application_settings.dart';
 
 class SimklAccountPage extends StatefulWidget {
   const SimklAccountPage({super.key, required this.simkl});
@@ -49,6 +50,29 @@ class _SimklAccountPageState extends State<SimklAccountPage> {
   void _changed() {
     if (mounted) setState(() {});
   }
+
+  Widget get _application => ServiceApplicationSettings(
+    name: 'Simkl',
+    credentials: widget.simkl.credentials,
+    builtIn: widget.simkl.defaults.hasSimklClientId,
+    busy: _busy,
+    requiresSecret: false,
+    redirect: SimklService.redirectUri,
+    registration: 'https://simkl.com/settings/developer/',
+    change: (id, secret, active) async {
+      if (widget.simkl.connected && (active || widget.simkl.credentials.active)) {
+        final confirmed = await showCoveConfirmationDialog(
+          context,
+          title: '更换 Simkl 应用？',
+          message: '更换后需要重新登录。',
+          confirmLabel: '继续',
+          icon: Icons.swap_horiz,
+        );
+        if (!mounted || !confirmed) return;
+      }
+      await _perform(() => widget.simkl.changeApplication(id, secret, active));
+    },
+  );
 
   Future<void> _perform(Future<void> Function() action) async {
     if (_busy) return;
@@ -158,10 +182,12 @@ class _SimklAccountPageState extends State<SimklAccountPage> {
         CoveDesignSystemScope.of(context) == CoveInterfaceStyle.cupertino;
     final sections = _sections(cupertino);
     if (cupertino) {
-      return CoveCupertinoPage(
-        title: 'Simkl 同步',
-        role: CoveCupertinoPageRole.standard,
-        children: sections,
+      return CoveSettingsIconScope(
+        child: CoveCupertinoPage(
+          title: 'Simkl 同步',
+          role: CoveCupertinoPageRole.standard,
+          children: sections,
+        ),
       );
     }
     return Scaffold(
@@ -179,7 +205,7 @@ class _SimklAccountPageState extends State<SimklAccountPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               CoveCupertinoSectionTitle(title),
-              CoveCupertinoGroup(children: children),
+              CoveCupertinoGroup(dividerInset: 16, children: children),
             ],
           )
         : CoveSettingsSection(title: title, children: children);
@@ -187,15 +213,8 @@ class _SimklAccountPageState extends State<SimklAccountPage> {
         ? CupertinoIcons.exclamationmark_circle
         : Icons.error_outline;
     final account = <Widget>[];
-    if (!widget.simkl.config.hasSimklClientId) {
-      account.add(
-        CoveSettingsTile(
-          icon: statusIcon,
-          title: '当前构建未配置 Simkl',
-          description: '请在本地构建配置中填写 Cove 的 Simkl 应用 ID',
-        ),
-      );
-    } else if (!widget.simkl.connected) {
+    if (!widget.simkl.config.hasSimklClientId) return [_application];
+    if (!widget.simkl.connected) {
       account.add(
         CoveSettingsTile(
           icon: cupertino ? CupertinoIcons.link : Icons.login_outlined,
@@ -221,6 +240,7 @@ class _SimklAccountPageState extends State<SimklAccountPage> {
       );
     }
     return [
+      _application,
       if (widget.simkl.connected)
         section('同步', [
           CoveSettingsSwitchTile(

@@ -17,6 +17,7 @@ import '../../app/cove_settings.dart';
 import '../../app/device_capabilities.dart';
 import '../../core/trakt/trakt_service.dart';
 import 'cupertino_home_components.dart';
+import 'service_application_settings.dart';
 
 class TraktAccountPage extends StatefulWidget {
   const TraktAccountPage({super.key, required this.trakt});
@@ -208,6 +209,29 @@ class _TraktAccountPageState extends State<TraktAccountPage> {
     }
   }
 
+  Widget get _application => ServiceApplicationSettings(
+    name: 'Trakt',
+    credentials: widget.trakt.credentials,
+    builtIn: widget.trakt.defaults.hasTraktCredentials,
+    busy: _busy,
+    requiresSecret: true,
+    redirect: TraktService.traktRedirectUri,
+    registration: 'https://trakt.tv/oauth/applications',
+    change: (id, secret, active) async {
+      if (widget.trakt.connected && (active || widget.trakt.credentials.active)) {
+        final confirmed = await showCoveConfirmationDialog(
+          context,
+          title: '更换 Trakt 应用？',
+          message: '更换后需要重新登录，待同步的已看记录会清除，关注的剧集保留。',
+          confirmLabel: '继续',
+          icon: Icons.swap_horiz,
+        );
+        if (!mounted || !confirmed) return;
+      }
+      await _perform(() => widget.trakt.changeApplication(id, secret, active));
+    },
+  );
+
   Future<void> _perform(Future<void> Function() action) async {
     setState(() {
       _busy = true;
@@ -250,25 +274,12 @@ class _TraktAccountPageState extends State<TraktAccountPage> {
     child: CoveCupertinoPage(
       title: 'Trakt 同步',
       role: CoveCupertinoPageRole.standard,
-      children: _cupertinoSections(),
+      children: [_application, ..._cupertinoSections()],
     ),
   );
 
   List<Widget> _cupertinoSections() {
-    if (!widget.trakt.config.hasTraktCredentials) {
-      return [
-        const CoveCupertinoSectionTitle('账户'),
-        const CoveCupertinoGroup(
-          children: [
-            CoveSettingsTile(
-              icon: CupertinoIcons.exclamationmark_circle,
-              title: '当前构建未配置 Trakt',
-              description: '请在本地构建配置中填写 Trakt 客户端信息',
-            ),
-          ],
-        ),
-      ];
-    }
+    if (!widget.trakt.config.hasTraktCredentials) return const [];
     if (!widget.trakt.connected) {
       return [
         const CoveCupertinoSectionTitle('账户'),
@@ -370,25 +381,12 @@ class _TraktAccountPageState extends State<TraktAccountPage> {
     appBar: AppBar(title: const Text('Trakt 同步')),
     body: ListView(
       padding: const EdgeInsets.only(top: 16, bottom: 32),
-      children: _materialSections(),
+      children: [_application, ..._materialSections()],
     ),
   );
 
   List<Widget> _materialSections() {
-    if (!widget.trakt.config.hasTraktCredentials) {
-      return [
-        const CoveSettingsSection(
-          title: '账户',
-          children: [
-            CoveSettingsTile(
-              icon: Icons.error_outline,
-              title: '当前构建未配置 Trakt',
-              description: '请在本地构建配置中填写 Trakt 客户端信息',
-            ),
-          ],
-        ),
-      ];
-    }
+    if (!widget.trakt.config.hasTraktCredentials) return const [];
     if (!widget.trakt.connected) {
       return [
         CoveSettingsSection(

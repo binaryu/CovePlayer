@@ -82,25 +82,27 @@ if ([string]::IsNullOrWhiteSpace($dandanAppId) -or
     throw '私有 Android Debug 构建要求配置 dandanPlay.appId 和 dandanPlay.appSecret。'
 }
 
-$dartDefines = @(
-    "--dart-define=COVE_TMDB_READ_ACCESS_TOKEN=$tmdbToken"
-    "--dart-define=COVE_DANDAN_PLAY_BASE_URL=$dandanBaseUrl"
-    "--dart-define=COVE_DANDAN_PLAY_APP_ID=$dandanAppId"
-    "--dart-define=COVE_DANDAN_PLAY_APP_SECRET=$dandanAppSecret"
-    "--dart-define=COVE_SENTRY_DSN=$sentryDsn"
-    "--dart-define=COVE_TRAKT_CLIENT_ID=$traktClientId"
-    "--dart-define=COVE_TRAKT_CLIENT_SECRET=$traktClientSecret"
-    "--dart-define=COVE_SIMKL_CLIENT_ID=$simklClientId"
-)
+$services = @{
+    tmdb = @{ readAccessToken = $tmdbToken }
+    dandanPlay = @{ baseUrl = $dandanBaseUrl; appId = $dandanAppId; appSecret = $dandanAppSecret }
+    trakt = @{ clientId = $traktClientId; clientSecret = $traktClientSecret }
+    simkl = @{ clientId = $simklClientId }
+    sentry = @{ dsn = $sentryDsn }
+}
 
+$bundlePath = Join-Path ([IO.Path]::GetTempPath()) "$([guid]::NewGuid()).json"
 Push-Location $repoRoot
 try {
+    $services | ConvertTo-Json -Compress | dart tool/seal_services.dart $bundlePath --stdin
+    if ($LASTEXITCODE -ne 0) { throw '服务配置打包失败。' }
+    $dartDefines = @("--dart-define-from-file=$bundlePath")
     & flutter build apk --debug --no-pub @dartDefines
     if ($LASTEXITCODE -ne 0) {
         throw 'Android Debug 构建失败。'
     }
 } finally {
     Pop-Location
+    if (Test-Path -LiteralPath $bundlePath) { Remove-Item -LiteralPath $bundlePath }
 }
 
 Write-Host "Android Debug APK 已生成：$repoRoot\build\app\outputs\flutter-apk\app-debug.apk"
