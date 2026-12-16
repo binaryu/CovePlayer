@@ -20,7 +20,7 @@ AppPublisherURL=https://github.com/qianqi32/CovePlayer
 DefaultDirName={localappdata}\Programs\CovePlayer
 DefaultGroupName=CovePlayer
 UninstallDisplayName=CovePlayer
-UninstallDisplayIcon={app}\cove_player.exe
+UninstallDisplayIcon={app}\CovePlayer.exe
 OutputDir={#OutputDir}
 OutputBaseFilename={#OutputBaseFilename}
 Compression=lzma2
@@ -37,11 +37,11 @@ RestartApplications=no
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: "cove_config.json,CovePlayer.portable"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\CovePlayer"; Filename: "{app}\cove_player.exe"
-Name: "{autodesktop}\CovePlayer"; Filename: "{app}\cove_player.exe"; Tasks: desktopicon
+Name: "{autoprograms}\CovePlayer"; Filename: "{app}\CovePlayer.exe"
+Name: "{autodesktop}\CovePlayer"; Filename: "{app}\CovePlayer.exe"; Tasks: desktopicon
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"
 
 [Run]
-Filename: "{app}\cove_player.exe"; Description: "Launch CovePlayer"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\CovePlayer.exe"; Description: "Launch CovePlayer"; Flags: nowait postinstall skipifsilent

@@ -56,6 +56,7 @@ add_subdirectory("runner")
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
 include(flutter/generated_plugins.cmake)
+add_dependencies(media_kit_video_plugin cove_mpv_sdk)
 
 # sentry_flutter 9.27.0 brings jni 0.14.2 in as a Windows FFI plugin. Its
 # JNIEXPORT macro uses GCC syntax, so provide the MSVC spelling only for that

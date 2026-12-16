@@ -229,6 +229,17 @@ target_link_libraries(
   flutter_wrapper_plugin
 )
 add_dependencies(${PLUGIN_NAME} "${PROJECT_NAME}_LIBMPV_VERIFY")
+add_custom_target(cove_mpv_sdk
+  COMMAND "${CMAKE_COMMAND}" -E copy_directory
+    "${LIBMPV_SRC}/include" "${CMAKE_BINARY_DIR}/libmpv/include"
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+    "${LIBMPV_SRC}/libmpv.dll.a" "${CMAKE_BINARY_DIR}/libmpv/libmpv.dll.a"
+  VERBATIM
+)
+add_dependencies(cove_mpv_sdk "${PROJECT_NAME}_LIBMPV_VERIFY")
+if(TARGET "${PROJECT_NAME}_ANGLE_EXTRACT")
+  add_dependencies(cove_mpv_sdk "${PROJECT_NAME}_ANGLE_EXTRACT")
+endif()
 
 set(
   media_kit_libs_windows_video_bundled_libraries
