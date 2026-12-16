@@ -1,0 +1,13 @@
+{
+  "PlaySessionId": "session-direct-stream",
+  "MediaSources": [
+    {
+      "Id": "source-direct-stream",
+      "SupportsDirectPlay": false,
+      "SupportsDirectStream": true,
+      "SupportsTranscoding": true,
+      "DirectStreamUrl": "/Videos/item-stream/stream.mp4",
+      "TranscodingUrl": "/Videos/item-stream/master.m3u8"
+    }
+  ]
+}

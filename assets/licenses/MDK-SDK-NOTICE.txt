@@ -1,0 +1,19 @@
+MDK SDK v0.32.0
+
+Copyright (c) 2019-2025 WangBin <wbsecg1 at gmail.com>
+This file is part of MDK
+MDK SDK: https://github.com/wang-bin/mdk-sdk
+Free for opensource softwares or non-commercial use.
+
+The above copyright notice and this permission notice shall be included
+in all copies or substantial portions of the Software.
+
+The upstream SDK README additionally states:
+Copyright (c) 2016-2025 WangBin(the author of QtAV) <wbsecg1 at gmail.com>
+Free for opensource softwares, non-commercial softwares, flutter, QtAV donors and contributors.
+
+The fvp wrapper has its own BSD-3-Clause license, retained separately.
+The SDK includes dynamically linked FFmpeg and libass components with their own licenses.
+FFmpeg source and build scripts: https://github.com/wang-bin/avbuild
+FFmpeg upstream: https://ffmpeg.org/
+libass upstream: https://github.com/libass/libass

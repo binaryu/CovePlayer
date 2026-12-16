@@ -1,0 +1,12 @@
+{
+  "PlaySessionId": "session-transcode",
+  "MediaSources": [
+    {
+      "Id": "source-transcode",
+      "SupportsDirectPlay": false,
+      "SupportsDirectStream": false,
+      "SupportsTranscoding": true,
+      "TranscodingUrl": "/Videos/item-transcode/master.m3u8"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "request": {
+    "method": "GET",
+    "range": "bytes=1048576-2097151"
+  },
+  "response": {
+    "status": 206,
+    "headers": {
+      "Accept-Ranges": "bytes",
+      "Content-Length": "1048576",
+      "Content-Range": "bytes 1048576-2097151/734003200"
+    }
+  }
+}

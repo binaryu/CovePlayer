@@ -1,0 +1,122 @@
+name: cove_player
+description: "CovePlayer for Emby and Jellyfin."
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  flutter_secure_storage: ^11.0.0
+  flutter_secure_storage_platform_interface: ^2.0.2
+  http: ^1.6.0
+  media_kit: 1.2.6
+  media_kit_video: 2.0.1
+  media_kit_libs_video: 1.0.7
+  fvp: 0.33.1
+  path_provider: ^2.1.5
+  cached_network_image: ^3.4.1
+  flutter_cache_manager: ^3.4.2
+  file: ^7.0.1
+  connectivity_plus: ^7.3.1
+  dynamic_color: ^1.9.0
+  material_color_utilities: ^0.13.0
+  url_launcher: ^6.3.2
+  flutter_web_auth_2: ^6.0.0-alpha.8
+  file_selector: ^1.0.3
+  pinyin: ^3.3.0
+  package_info_plus: ^10.2.1
+  device_info_plus: ^13.2.0
+  sentry_flutter: ^9.29.0
+  xml: ^7.0.0
+  charset: ^2.0.1
+  html: ^0.15.7
+  crypto: ^3.0.7
+  cryptography: ^2.9.0
+  socks5_proxy: ^2.1.1
+  ffi: ^2.2.0
+  smb_connect: ^0.0.9
+  win32: ^6.3.0
+  canvas_danmaku:
+    git:
+      url: https://github.com/bggRGjQaUbCoE/canvas_danmaku.git
+      ref: main
+  fluent_ui: ^4.16.1
+  flutter_svg: ^2.3.0
+  qr_flutter: ^4.1.0
+  liquid_glass_widgets: 1.16.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+dependency_overrides:
+  canvas_danmaku:
+    path: third_party/canvas_danmaku
+  fvp:
+    path: third_party/fvp
+  media_kit:
+    path: third_party/media_kit
+  # The Windows binary is rebuilt from a pinned current libmpv package. This
+  # keeps the MediaKit Dart API while applying the network/core fixes selected
+  # from mpv-Yaozhi.
+  media_kit_libs_windows_video:
+    path: third_party/media_kit_libs_windows_video
+
+flutter_launcher_icons:
+  android: true
+  image_path: assets/images/cove_logo.jpg
+
+flutter:
+  uses-material-design: true
+  assets:
+    - LICENSE
+    - docs/THIRD_PARTY_NOTICES.md
+    - assets/licenses/MDK-SDK-NOTICE.txt
+    - assets/licenses/FFmpeg-LGPL-2.1.txt
+    - assets/licenses/libass-ISC.txt
+    - assets/licenses/fvp-BSD-3-Clause.txt
+    - assets/images/cove_logo.jpg
+    - assets/images/cove_icon_mint.png
+    - assets/images/cove_icon_coral.png
+    - assets/images/cove_icon_violet.png
+    - assets/images/cove_icon_dusk.png
+    - assets/images/cove_icon_amber.png
+    - assets/images/tmdb_logo.svg
+    - assets/widgets/
+    - assets/images/ratings/
+    - assets/images/servers/emby.png
+    - assets/images/servers/jellyfin.png
+    - assets/images/page_avatars/
+    - assets/shaders/Anime4K_Clamp_Highlights.glsl
+    - assets/shaders/Anime4K_Upscale_Deblur_Original_x2.glsl
+    - assets/shaders/Anime4K_Upscale_CNN_x2_M.glsl
+    - assets/shaders/Anime4K_Restore_CNN_M.glsl
+    - assets/shaders/Anime4K_Restore_CNN_VL.glsl
+    - assets/shaders/Anime4K_Restore_CNN_Soft_M.glsl
+    - assets/shaders/Anime4K_Restore_CNN_Soft_VL.glsl
+    - assets/shaders/Anime4K_AutoDownscalePre_x2.glsl
+    - assets/shaders/Anime4K_AutoDownscalePre_x4.glsl
+    - assets/shaders/Anime4K_Upscale_CNN_x2_VL.glsl
+    - assets/shaders/Anime4K_Upscale_Denoise_CNN_x2_M.glsl
+    - assets/shaders/Anime4K_Upscale_Denoise_CNN_x2_VL.glsl
+    - assets/shaders/adaptive-sharpen.glsl
+    - assets/shaders/LICENSE
+    - assets/shaders/NOTICE.md
+    - assets/certs/cacert.pem
+    - assets/fonts/HarmonyOS_Sans_SC_LICENSE.txt
+  fonts:
+    - family: HarmonyOS Sans SC
+      fonts:
+        - asset: assets/fonts/HarmonyOS_Sans_SC_Regular.ttf
+          weight: 400
+        - asset: assets/fonts/HarmonyOS_Sans_SC_Bold.ttf
+          weight: 700

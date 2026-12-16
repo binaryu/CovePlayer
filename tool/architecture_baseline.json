@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "files": {
+    "lib/app/cove_design_system.dart": {
+      "maxLines": 1261,
+      "reason": "共享设计系统包含多平台 token、主题映射和公共组件，继续增长需要先拆出独立模块。"
+    },
+    "lib/app/cove_localizations.dart": {
+      "maxLines": 1279,
+      "reason": "本地化资源集中维护键值和格式化方法，新增语言或域应迁移到独立资源模块。"
+    },
+    "lib/app/cove_settings.dart": {
+      "maxLines": 1243,
+      "reason": "设置组件库按组件族集中导出，新增组件应放在同领域文件。"
+    },
+    "lib/core/storage/app_preferences.dart": {
+      "maxLines": 2000,
+      "reason": "偏好 facade 仍承载历史公开 API，新增设置应进入对应偏好模块。"
+    },
+    "lib/features/home/webdav_backup_page.dart": {
+      "maxLines": 911,
+      "reason": "WebDAV 备份页面保留现有交互状态协调；新增同步逻辑应进入同步服务或独立控制器。"
+    },
+    "lib/features/home/home_page.dart": {
+      "maxLines": 1853,
+      "reason": "首页仍是多个媒体栏的协调入口，新增数据源应放入对应 section/controller。"
+    },
+    "lib/features/home/home_settings.dart": {
+      "maxLines": 1496,
+      "reason": "设置页面由大量声明式 tile 组成，新增设置项应复用现有工厂并保持页面职责单一。"
+    },
+    "lib/features/home/home_source_cards.dart": {
+      "maxLines": 1275,
+      "reason": "媒体来源卡片集合包含稳定的来源交互，新增来源应拆到独立业务组件。"
+    },
+    "lib/features/library/media_server_repository.dart": {
+      "maxLines": 1041,
+      "reason": "仓储 facade 已按请求域拆分为 part 文件，新增 API 应进入对应请求模块。"
+    },
+    "lib/features/player/player_page.dart": {
+      "maxLines": 3006,
+      "reason": "播放器页面保留历史状态协调 API，新增播放职责应进入独立 controller/service。"
+    },
+    "lib/features/player/player_page_controls.dart": {
+      "maxLines": 970,
+      "reason": "播放器控制层仅负责控件编排，新增播放业务应进入 PlayerPage controller 或专用 action。"
+    }
+  }
+}

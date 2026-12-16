@@ -1,0 +1,47 @@
+{
+  "PlaySessionId": "session-tracks",
+  "MediaSources": [
+    {
+      "Id": "source-tracks",
+      "Container": "mkv",
+      "SupportsDirectPlay": true,
+      "SupportsDirectStream": false,
+      "SupportsTranscoding": false,
+      "MediaStreams": [
+        {
+          "Index": 0,
+          "Type": "Video",
+          "Codec": "h264"
+        },
+        {
+          "Index": 1,
+          "Type": "Audio",
+          "Codec": "aac",
+          "Language": "eng",
+          "DisplayTitle": "English AAC Stereo",
+          "Channels": 2,
+          "IsDefault": true
+        },
+        {
+          "Index": 2,
+          "Type": "Audio",
+          "Codec": "aac",
+          "Language": "jpn",
+          "DisplayTitle": "Japanese AAC Stereo",
+          "Channels": 2,
+          "IsDefault": false
+        },
+        {
+          "Index": 3,
+          "Type": "Subtitle",
+          "Codec": "srt",
+          "Language": "zh-CN",
+          "DisplayTitle": "Chinese SRT",
+          "IsExternal": true,
+          "IsDefault": true,
+          "DeliveryUrl": "/Videos/item-tracks/source-tracks/Subtitles/3/0/Stream.srt"
+        }
+      ]
+    }
+  ]
+}

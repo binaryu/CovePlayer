@@ -1,0 +1,11 @@
+{
+  "PlaySessionId": "session-no-source",
+  "MediaSources": [
+    {
+      "Id": "source-unavailable",
+      "SupportsDirectPlay": false,
+      "SupportsDirectStream": false,
+      "SupportsTranscoding": false
+    }
+  ]
+}

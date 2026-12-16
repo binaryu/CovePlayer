@@ -1,0 +1,126 @@
+name: Build libmpv candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      include_subtitle_cache:
+        description: Build the optional embedded subtitle cache candidate
+        required: false
+        type: boolean
+        default: false
+      include_graphics_spatial:
+        description: Build the optional image-subtitle HDR and spatial-audio candidate
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: libmpv-candidate
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Pinned Windows libmpv candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      YAOZHI_COMMIT: 7d991c3bef997a81b3527eaf77a14a01a2957f84
+      MPV_WINBUILD_COMMIT: b4b1088c30e8821e012fd20052de4c2d3a8eaad4
+      MPV_WINBUILD_CMAKE_COMMIT: 04283f7e911149809c46bc236a834cf7134ba133
+      MPV_COMMIT: 99b4c12cccb4d8d3f72b41944cb6c640e2156650
+      FFMPEG_COMMIT: 18c01ad424ca7712ef9a9d46953308efc75c4776
+      SDL2_COMMIT: a2e7c76bda17c853ba93c7d2c9fdddf8a9d621d1
+      SUBTITLE_CACHE_CANDIDATE: ${{ inputs.include_subtitle_cache && '1' || '0' }}
+      GRAPHICS_SPATIAL_CANDIDATE: ${{ inputs.include_graphics_spatial && '1' || '0' }}
+
+    steps:
+      - name: Check out CovePlayer
+        uses: actions/checkout@v4
+
+      - name: Check out pinned mpv-Yaozhi patches
+        uses: actions/checkout@v4
+        with:
+          repository: Yaozhil/mpv-Yaozhi
+          ref: ${{ env.YAOZHI_COMMIT }}
+          path: mpv-Yaozhi
+          fetch-depth: 1
+
+      - name: Install build dependencies
+        shell: bash
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential bison flex gettext git mercurial subversion \
+            ninja-build gyp cmake yasm nasm automake pkg-config libtool \
+            libtool-bin gcc-multilib g++-multilib clang lld libc++-dev \
+            libc++abi-dev libgmp-dev libmpfr-dev libmpc-dev libgcrypt20-dev \
+            gperf ragel texinfo autopoint re2c python3-pip python3-cairo \
+            unzip p7zip-full curl wget ccache luajit
+          python3 -m pip install --break-system-packages \
+            --retries 3 --default-timeout 30 \
+            rst2pdf meson mako jsonschema roman
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Check out pinned winbuild sources
+        shell: bash
+        env:
+          WINBUILD_COMMIT: ${{ env.MPV_WINBUILD_COMMIT }}
+          WINBUILD_CMAKE_COMMIT: ${{ env.MPV_WINBUILD_CMAKE_COMMIT }}
+        run: |
+          set -euxo pipefail
+          clone_commit() {
+            local repository="$1"
+            local destination="$2"
+            local commit="$3"
+            git init "$destination"
+            git -C "$destination" remote add origin "$repository"
+            git -C "$destination" fetch --depth 1 origin "$commit"
+            git -C "$destination" checkout --detach FETCH_HEAD
+            test "$(git -C "$destination" rev-parse HEAD)" = "$commit"
+          }
+          clone_commit \
+            https://github.com/zhongfly/mpv-winbuild.git \
+            winbuild \
+            "$WINBUILD_COMMIT"
+          clone_commit \
+            https://github.com/shinchiro/mpv-winbuild-cmake.git \
+            winbuild/mpv-winbuild-cmake \
+            "$WINBUILD_CMAKE_COMMIT"
+
+      - name: Restore native build cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            winbuild/mpv-winbuild-cmake/build64
+            winbuild/mpv-winbuild-cmake/src_packages
+            winbuild/mpv-winbuild-cmake/install_rustup
+            .ccache
+          key: libmpv-candidate-${{ env.MPV_COMMIT }}-${{ env.FFMPEG_COMMIT }}-${{ hashFiles('.github/workflows/build-libmpv-candidate.yml', 'tool/build_libmpv_candidate.sh', 'tool/mpv-main-subtitle-cache-disc.patch') }}
+          restore-keys: |
+            libmpv-candidate-${{ env.MPV_COMMIT }}-${{ env.FFMPEG_COMMIT }}-
+
+      - name: Build and verify libmpv-dev candidate
+        shell: bash
+        env:
+          WINBUILD_DIR: ${{ github.workspace }}/winbuild
+          YAOZHI_SOURCE_DIR: ${{ github.workspace }}/mpv-Yaozhi
+          OUTPUT_DIR: ${{ github.workspace }}/artifact/libmpv-dev
+          SUBTITLE_CACHE_CANDIDATE: ${{ env.SUBTITLE_CACHE_CANDIDATE }}
+          GRAPHICS_SPATIAL_CANDIDATE: ${{ env.GRAPHICS_SPATIAL_CANDIDATE }}
+        run: |
+          set -euxo pipefail
+          bash tool/build_libmpv_candidate.sh
+
+      - name: Upload libmpv-dev candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: libmpv-dev-candidate-x86_64${{ env.GRAPHICS_SPATIAL_CANDIDATE == '1' && '-graphics-spatial' || '' }}${{ env.SUBTITLE_CACHE_CANDIDATE == '1' && '-subtitle-cache' || '' }}
+          path: artifact/libmpv-dev/
+          if-no-files-found: error
+          retention-days: 7

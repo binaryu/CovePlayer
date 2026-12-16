@@ -1,0 +1,20 @@
+{
+  "tmdb": {
+    "readAccessToken": ""
+  },
+  "dandanPlay": {
+    "baseUrl": "https://api.dandanplay.net",
+    "appId": "",
+    "appSecret": ""
+  },
+  "sentry": {
+    "dsn": ""
+  },
+  "trakt": {
+    "clientId": "",
+    "clientSecret": ""
+  },
+  "simkl": {
+    "clientId": ""
+  }
+}

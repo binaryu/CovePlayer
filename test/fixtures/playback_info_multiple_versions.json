@@ -1,0 +1,28 @@
+{
+  "PlaySessionId": "session-multiple-versions",
+  "MediaSources": [
+    {
+      "Id": "source-4k",
+      "Name": "4K HEVC",
+      "Container": "mkv",
+      "Height": 2160,
+      "VideoCodec": "hevc",
+      "SupportsDirectPlay": false,
+      "SupportsDirectStream": true,
+      "SupportsTranscoding": true,
+      "DirectStreamUrl": "/Videos/item-multiple/4k.mkv",
+      "TranscodingUrl": "/Videos/item-multiple/4k-master.m3u8"
+    },
+    {
+      "Id": "source-1080p",
+      "Name": "1080p H264",
+      "Container": "mp4",
+      "Height": 1080,
+      "VideoCodec": "h264",
+      "SupportsDirectPlay": true,
+      "SupportsDirectStream": false,
+      "SupportsTranscoding": true,
+      "TranscodingUrl": "/Videos/item-multiple/1080p-master.m3u8"
+    }
+  ]
+}
