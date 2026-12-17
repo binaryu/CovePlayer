@@ -59,6 +59,8 @@ Windows 便携包通过根目录的 `CovePlayer.portable` 标记启用 `userdata
 
 项目通过 `third_party/media_kit` 保留 Windows 回调销毁修复，并通过 `third_party/media_kit_libs_windows_video` 固定本地 libmpv 包。不要用独立 `mpv.exe` 替换 `libmpv-2.dll`。
 
+Windows 发布构建固定使用 zhongfly 的 x86_64 通用版（2026-12-17，af46702b05）。Actions 按插件 CMake 配置缓存归档；缓存可能被回收，不是永久镜像。更换内核后仍需完成下列播放验收。
+
 `.github/workflows/build-libmpv-candidate.yml` 可手动生成核心、字幕缓存或 graphics/spatial 候选包，但不会自动替换发行 DLL。候选晋级必须同时满足：
 
 1. 构建清单、ABI 与能力标记检查通过；
@@ -115,6 +117,9 @@ CI 执行架构检查、格式检查、静态分析和测试。只修改文档�
 | `.github/workflows/release.yml` | 手动、标签、可选主分支推送和每周计划 | 构建验收包、尝鲜版或正式版 |
 | `.github/workflows/channels.yml` | 发布流程结束、每天、手动 | 将每日版和尝鲜版写入独立的 channels 分支 |
 | `.github/workflows/build-libmpv-candidate.yml` | 手动 | 生成 libmpv 候选包 |
+| `.github/workflows/ios.yml` | 手动（main） | 在 macOS 上生成未签名的 iOS 真机 IPA，不发布 |
+
+在 Actions 运行 **iOS unsigned IPA**，下载并解压 `ios-unsigned`。工作流从固定 Flutter 模板生成 iOS 工程，复用 Release 的服务配置。IPA 需自行签名才能安装，不是 TestFlight 包。首次验收请使用测试账号，确认局域网授权、登录、播放、字幕和重启后的凭据保存。
 
 Release 工作流从 Actions Secrets 读取 `COVE_TMDB_READ_ACCESS_TOKEN`、`COVE_TRAKT_CLIENT_ID`、`COVE_TRAKT_CLIENT_SECRET`、`COVE_SIMKL_CLIENT_ID`、`COVE_DANDAN_PLAY_APP_ID` 和 `COVE_DANDAN_PLAY_APP_SECRET`。Trakt 和弹弹 Play 各自的两项必须成对填写。未配置的服务不内置凭据。Simkl 回调地址为 `coveplayer://oauth/simkl`。Android 和 Windows 构建使用 AES-GCM 打包配置，解密材料也会随客户端分发，只能避免直接明文存放。仅配置服务商允许分发的应用信息。
 

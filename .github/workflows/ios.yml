@@ -1,0 +1,72 @@
+name: iOS unsigned IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.2
+          channel: stable
+          cache: true
+
+      - name: Prepare iOS runner
+        run: |
+          set -euo pipefail
+          flutter config --no-enable-swift-package-manager
+          flutter create --platforms=ios --no-pub --org com.coveplayer --project-name app "$RUNNER_TEMP/app"
+          test ! -e ios
+          mv "$RUNNER_TEMP/app/ios" ios
+          plist=ios/Runner/Info.plist
+          plutil -replace CFBundleDisplayName -string CovePlayer "$plist"
+          plutil -replace CFBundleName -string CovePlayer "$plist"
+          plutil -insert NSLocalNetworkUsageDescription -string '访问局域网中的媒体服务器和共享文件。' "$plist"
+          plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' "$plist"
+          plutil -insert CFBundleURLTypes -json '[{"CFBundleURLSchemes":["coveplayer"]}]' "$plist"
+          plutil -insert FlutterDeepLinkingEnabled -bool NO "$plist"
+          flutter pub get --enforce-lockfile
+          cat > "$RUNNER_TEMP/icons.yaml" <<'YAML'
+          flutter_launcher_icons:
+            ios: true
+            image_path: assets/images/cove_logo.jpg
+            remove_alpha_ios: true
+          YAML
+          dart run flutter_launcher_icons -f "$RUNNER_TEMP/icons.yaml"
+
+      - name: Prepare service configuration
+        env:
+          COVE_TMDB_READ_ACCESS_TOKEN: ${{ secrets.COVE_TMDB_READ_ACCESS_TOKEN }}
+          COVE_TRAKT_CLIENT_ID: ${{ secrets.COVE_TRAKT_CLIENT_ID }}
+          COVE_TRAKT_CLIENT_SECRET: ${{ secrets.COVE_TRAKT_CLIENT_SECRET }}
+          COVE_SIMKL_CLIENT_ID: ${{ secrets.COVE_SIMKL_CLIENT_ID }}
+          COVE_DANDAN_PLAY_APP_ID: ${{ secrets.COVE_DANDAN_PLAY_APP_ID }}
+          COVE_DANDAN_PLAY_APP_SECRET: ${{ secrets.COVE_DANDAN_PLAY_APP_SECRET }}
+          COVE_SENTRY_DSN: ${{ secrets.COVE_SENTRY_DSN }}
+        run: dart tool/seal_services.dart "$RUNNER_TEMP/cove-services.json"
+
+      - name: Build unsigned device package
+        run: |
+          set -euo pipefail
+          version=$(awk '/^version:/ {split($2, parts, /[+]/); print parts[1]}' pubspec.yaml)
+          build="$version-${GITHUB_SHA:0:9}+$GITHUB_RUN_NUMBER"
+          flutter build ios --release --no-codesign --no-pub --build-name="$version" --build-number="$GITHUB_RUN_NUMBER" --dart-define="COVE_BUILD_VERSION=$build" --dart-define-from-file="$RUNNER_TEMP/cove-services.json"
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          ditto -c -k --keepParent --norsrc Payload "CovePlayer_ios_${build}_unsigned.ipa"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned
+          path: CovePlayer_ios_*_unsigned.ipa
+          if-no-files-found: error

@@ -229,6 +229,12 @@ jobs:
           flutter pub get
           dart tool/seal_services.dart "$RUNNER_TEMP/cove-services.json"
 
+      - name: Cache pinned Windows libmpv archive
+        uses: actions/cache@v4
+        with:
+          path: build/windows/x64/mpv-dev-x86_64-*.7z
+          key: windows-libmpv-${{ hashFiles('third_party/media_kit_libs_windows_video/windows/CMakeLists.txt') }}
+
       - name: Build Windows release
         shell: pwsh
         run: |

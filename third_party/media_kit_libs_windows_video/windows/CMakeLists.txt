@@ -102,11 +102,11 @@ set(MPV_CORE_VERIFY_SCRIPT
 # libmpv archive containing the pre-built shared libraries & headers. This
 # upstream core includes the Range, cancellation and hardware-frame fixes
 # selected from mpv-Yaozhi's audited candidate stack.
-set(LIBMPV "mpv-dev-x86_64-20260906-git-876ba7b283.7z")
+set(LIBMPV "mpv-dev-x86_64-20261217-git-af46702b05.7z")
 
 # Download URL & SHA-256 hash of the libmpv archive.
-set(LIBMPV_URL "https://github.com/zhongfly/mpv-winbuild/releases/download/2026-09-06-876ba7b283/${LIBMPV}")
-set(LIBMPV_SHA256 "17df2d7f0fbfba88fc01f30a4b7c72716c874fa7313dc173d3f97efbf6dc079b")
+set(LIBMPV_URL "https://github.com/zhongfly/mpv-winbuild/releases/download/2026-12-17-af46702b05/${LIBMPV}")
+set(LIBMPV_SHA256 "9f3cc3b6bb6e0bf2f6a43c2e200d818132e90de5786b68a3130ec23c71d094d8")
 
 # Download location of the libmpv archive.
 set(LIBMPV_ARCHIVE "${CMAKE_BINARY_DIR}/${LIBMPV}")
