@@ -2,6 +2,11 @@ name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      signed_android:
+        description: '仅构建正式签名 Android 验收包（仅 main，不发布）'
+        type: boolean
+        default: false
   push:
     tags: ["v*"]
 
@@ -15,6 +20,7 @@ concurrency:
 jobs:
   android:
     name: Android ARM APKs
+    if: inputs.signed_android != true || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:
@@ -82,7 +88,7 @@ jobs:
           flutter analyze
 
       - name: Restore optional release signing key
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || (inputs.signed_android && github.ref == 'refs/heads/main')
         id: signing
         shell: bash
         env:
@@ -100,6 +106,9 @@ jobs:
               -storepass:env KEYSTORE_PASSWORD \
               -alias "${KEY_ALIAS}" >/dev/null
             echo "signed=true" >> "${GITHUB_OUTPUT}"
+          elif [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "::error::Android signing secrets are incomplete."
+            exit 1
           else
             echo "signed=false" >> "${GITHUB_OUTPUT}"
             echo "::warning::Release signing secrets are not fully configured. Release-mode Beta APK artifacts with the test signing certificate will be retained, but no GitHub Release will be created."
@@ -175,6 +184,7 @@ jobs:
 
   windows:
     name: Windows packages
+    if: inputs.signed_android != true
     runs-on: windows-latest
     timeout-minutes: 45
     needs: android

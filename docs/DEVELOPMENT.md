@@ -112,12 +112,12 @@ CI 执行架构检查、格式检查、静态分析和测试。只修改文档�
 | 工作流 | 触发 | 作用 |
 | --- | --- | --- |
 | `.github/workflows/ci.yml` | `main` 推送、Pull Request | 常规质量检查 |
-| `.github/workflows/release.yml` | 手动或 `v*` 标签 | 手动运行仅生成测试构建，版本标签构建 Android 和 Windows 并按签名状态发布 |
+| `.github/workflows/release.yml` | 手动或 `v*` 标签 | 手动构建测试包或签名验收包，版本标签构建 Android 和 Windows 并按签名状态发布 |
 | `.github/workflows/build-libmpv-candidate.yml` | 手动 | 生成 libmpv 候选包 |
 
 Release 工作流从 Actions Secrets 读取 `COVE_TMDB_READ_ACCESS_TOKEN`、`COVE_TRAKT_CLIENT_ID`、`COVE_TRAKT_CLIENT_SECRET`、`COVE_SIMKL_CLIENT_ID`、`COVE_DANDAN_PLAY_APP_ID` 和 `COVE_DANDAN_PLAY_APP_SECRET`。Trakt 和弹弹 Play 各自的两项必须成对填写。未配置的服务不内置凭据。Simkl 回调地址为 `coveplayer://oauth/simkl`。Android 和 Windows 构建使用 AES-GCM 打包配置，解密材料也会随客户端分发，只能避免直接明文存放。仅配置服务商允许分发的应用信息。
 
-全量测试在 Verify 工作流中执行。Release 工作流单独执行静态分析和构建，手动运行不使用正式签名，也不会创建 Release。正式签名通过 Settings → Secrets and variables → Actions 配置上文四项 Secrets。编译进客户端的配置可被提取，不适合存放私密服务凭据。
+全量测试在 Verify 工作流中执行。Release 工作流单独执行静态分析和构建，手动运行默认使用测试签名，不创建 Release。在 main 上勾选 signed_android 时只构建正式签名 Android 验收包，从 android-apks 下载；签名配置不完整时构建失败。正式签名通过 Settings → Secrets and variables → Actions 配置上文四项 Secrets。编译进客户端的配置可被提取，不适合存放私密服务凭据。
 
 发布工作流以标签提交的完整 Git 历史提交数作为构建号。首次发布后应沿用同一主线，避免重写历史导致构建号回退。
 
