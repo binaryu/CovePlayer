@@ -2,6 +2,11 @@ name: iOS unsigned IPA
 
 on:
   workflow_dispatch:
+    inputs:
+      simulator:
+        description: 在模拟器录制四个主页面（不构建 IPA）
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -45,6 +50,7 @@ jobs:
           dart run flutter_launcher_icons -f "$RUNNER_TEMP/icons.yaml"
 
       - name: Prepare service configuration
+        if: inputs.simulator == false
         env:
           COVE_TMDB_READ_ACCESS_TOKEN: ${{ secrets.COVE_TMDB_READ_ACCESS_TOKEN }}
           COVE_TRAKT_CLIENT_ID: ${{ secrets.COVE_TRAKT_CLIENT_ID }}
@@ -56,6 +62,7 @@ jobs:
         run: dart tool/seal_services.dart "$RUNNER_TEMP/cove-services.json"
 
       - name: Build unsigned device package
+        if: inputs.simulator == false
         run: |
           set -euo pipefail
           version=$(awk '/^version:/ {split($2, parts, /[+]/); print parts[1]}' pubspec.yaml)
@@ -66,7 +73,50 @@ jobs:
           ditto -c -k --keepParent --norsrc Payload "CovePlayer_ios_${build}_unsigned.ipa"
 
       - uses: actions/upload-artifact@v4
+        if: inputs.simulator == false
         with:
           name: ios-unsigned
           path: CovePlayer_ios_*_unsigned.ipa
           if-no-files-found: error
+
+      - name: Build for iPhone simulator
+        if: inputs.simulator
+        run: flutter build ios --simulator --debug --no-pub --target=tool/ios_preview.dart
+
+      - name: Record simulator
+        if: inputs.simulator
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          device=$(xcrun simctl list devices available -j | jq -er '[.devices | to_entries[] | select(.key | contains(".iOS-")) | .value[] | select(.name | startswith("iPhone"))] | sort_by(.name == "iPhone 17 Pro") | last.udid')
+          xcrun simctl bootstatus "$device" -b
+          app=build/ios/iphonesimulator/Runner.app
+          bundle=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
+          xcrun simctl install "$device" "$app"
+          docs=$(xcrun simctl get_app_container "$device" "$bundle" data)/Documents
+          mkdir captures
+          xcrun simctl io "$device" recordVideo --codec=h264 captures/preview.mp4 &
+          recorder=$!
+          trap 'kill -INT "$recorder"; wait "$recorder"' EXIT
+          sleep 2
+          xcrun simctl launch "$device" "$bundle" -AppleLanguages '(zh-Hans)' -AppleLocale zh_CN
+          for tab in 0 1 2 3; do
+            for attempt in {1..30}; do
+              if [[ -f "$docs/ready-$tab" ]]; then break; fi
+              sleep 1
+            done
+            sleep 2
+            xcrun simctl io "$device" screenshot "captures/$tab.png"
+            if [[ ! -f "$docs/ready-$tab" ]]; then
+              xcrun simctl spawn "$device" log show --last 1m --predicate 'process == "Runner"' --style compact | tail -60
+              exit 1
+            fi
+            touch "$docs/captured-$tab"
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.simulator
+        with:
+          name: ios-simulator
+          path: captures/
+          if-no-files-found: warn
