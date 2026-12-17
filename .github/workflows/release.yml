@@ -3,24 +3,56 @@ name: Release
 on:
   workflow_dispatch:
     inputs:
+      publish:
+        description: '公开发布（stable 立即发布正式版，含紧急修复）'
+        type: choice
+        options: [none, preview, stable]
+        default: none
       signed_android:
         description: '仅构建正式签名 Android 验收包（仅 main，不发布）'
         type: boolean
         default: false
+  schedule:
+    - cron: '0 0 * * 1'
   push:
+    branches: [main]
     tags: ["v*"]
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 jobs:
+  plan:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      startsWith(github.ref, 'refs/tags/v') ||
+      (github.event_name == 'push' && vars.COVE_AUTO_PREVIEW == 'true') ||
+      (github.event_name == 'schedule' && vars.COVE_AUTO_STABLE == 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      source: ${{ steps.plan.outputs.source }}
+      version: ${{ steps.plan.outputs.version }}
+      stage: ${{ steps.plan.outputs.stage }}
+      build: ${{ steps.plan.outputs.build }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/github-script@v7
+        id: plan
+        with:
+          script: await require('./tool/release_plan.cjs').plan({github, context, core})
+
   android:
     name: Android ARM APKs
-    if: inputs.signed_android != true || github.ref == 'refs/heads/main'
+    needs: plan
+    if: needs.plan.outputs.source != ''
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:
@@ -34,7 +66,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          ref: ${{ needs.plan.outputs.source }}
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -52,35 +84,21 @@ jobs:
       - name: Validate release metadata
         id: version
         shell: bash
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+          BUILD: ${{ needs.plan.outputs.build }}
+          STAGE: ${{ needs.plan.outputs.stage }}
         run: |
           set -euo pipefail
-          tag="${GITHUB_REF_NAME}"
-          version="$(sed -n 's/^version: \([^+]*\)+[0-9][0-9]*$/\1/p' pubspec.yaml)"
-          stage="$(sed -n "s/^  static const releaseStage = '\([^']*\)';/\1/p" lib/app/app_version.dart)"
-          test -n "${version}"
-          test -n "${stage}"
-          case "${stage}" in
-            stable|beta|alpha) ;;
-            *) echo "Unsupported release stage: ${stage}" >&2; exit 1 ;;
-          esac
-          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
-            test "${tag}" = "v${version}"
-          fi
-          test "$(git rev-parse --is-shallow-repository)" = false
-          commit_hash="$(git rev-parse HEAD)"
-          short_hash="${commit_hash:0:9}"
-          build_number="$(git rev-list --count HEAD)"
-          if [[ "${stage}" == "stable" ]] && \
-             grep -q 'WM_GETOBJECT' windows/runner/flutter_window.cpp; then
+          if [[ "$STAGE" == "stable" ]] && grep -q 'WM_GETOBJECT' windows/runner/flutter_window.cpp; then
             echo "Stable release is blocked while Runner intercepts WM_GETOBJECT." >&2
             exit 1
           fi
-          release_name="${version}-${short_hash}+${build_number}"
-          echo "version=${version}" >> "${GITHUB_OUTPUT}"
-          echo "build_name=${version}-${short_hash}" >> "${GITHUB_OUTPUT}"
-          echo "build_number=${build_number}" >> "${GITHUB_OUTPUT}"
-          echo "stage=${stage}" >> "${GITHUB_OUTPUT}"
-          echo "release_name=${release_name}" >> "${GITHUB_OUTPUT}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build_name=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build_number=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "stage=$STAGE" >> "$GITHUB_OUTPUT"
+          echo "release_name=$VERSION+$BUILD" >> "$GITHUB_OUTPUT"
 
       - name: Verify before signing
         run: |
@@ -88,7 +106,7 @@ jobs:
           flutter analyze
 
       - name: Restore optional release signing key
-        if: github.event_name == 'push' || (inputs.signed_android && github.ref == 'refs/heads/main')
+        if: needs.plan.outputs.publish == 'true' || inputs.signed_android
         id: signing
         shell: bash
         env:
@@ -106,12 +124,9 @@ jobs:
               -storepass:env KEYSTORE_PASSWORD \
               -alias "${KEY_ALIAS}" >/dev/null
             echo "signed=true" >> "${GITHUB_OUTPUT}"
-          elif [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+          else
             echo "::error::Android signing secrets are incomplete."
             exit 1
-          else
-            echo "signed=false" >> "${GITHUB_OUTPUT}"
-            echo "::warning::Release signing secrets are not fully configured. Release-mode Beta APK artifacts with the test signing certificate will be retained, but no GitHub Release will be created."
           fi
 
       - name: Prepare service configuration
@@ -187,11 +202,13 @@ jobs:
     if: inputs.signed_android != true
     runs-on: windows-latest
     timeout-minutes: 45
-    needs: android
+    needs: [plan, android]
 
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.source }}
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -219,7 +236,7 @@ jobs:
             "--dart-define-from-file=$env:RUNNER_TEMP/cove-services.json"
             "--dart-define=COVE_BUILD_VERSION=${{ needs.android.outputs.release_name }}"
           )
-          flutter build windows --release @dartDefines
+          flutter build windows --release "--build-name=${{ needs.android.outputs.version }}" "--build-number=${{ needs.android.outputs.build_number }}" @dartDefines
           $releaseName = "${{ needs.android.outputs.release_name }}"
           $portableDirectory = "release\CovePlayer_windows_${releaseName}_x64"
           $asset = "CovePlayer_windows_${releaseName}_x64_portable.zip"
@@ -244,11 +261,13 @@ jobs:
   metadata:
     name: Release manifest and notes
     runs-on: ubuntu-latest
-    needs: [android, windows]
+    needs: [plan, android, windows]
 
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.source }}
 
       - name: Download platform artifacts
         uses: actions/download-artifact@v4
@@ -289,8 +308,8 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-latest
-    needs: [android, metadata]
-    if: github.event_name == 'push' && needs.android.outputs.signed == 'true'
+    needs: [plan, android, metadata]
+    if: needs.plan.outputs.publish == 'true' && needs.android.outputs.signed == 'true'
 
     steps:
       - name: Download release bundle
@@ -302,18 +321,22 @@ jobs:
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ needs.plan.outputs.source }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          STAGE: ${{ needs.plan.outputs.stage }}
           GH_REPO: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
           mapfile -t assets < <(find dist -maxdepth 1 -type f | sort)
           test "${#assets[@]}" -gt 0
-          release_flags=()
-          if [[ "${{ needs.android.outputs.stage }}" != "stable" ]]; then
-            release_flags+=(--prerelease)
+          release_flags=(--target "$SOURCE" --generate-notes)
+          if [[ "$STAGE" == preview ]]; then
+            release_flags+=(--prerelease --latest=false)
+          else
+            release_flags+=(--latest)
           fi
-          gh release create "${GITHUB_REF_NAME}" "${assets[@]}" \
-            --verify-tag \
-            --title "CovePlayer ${{ needs.android.outputs.version }}" \
-            "${release_flags[@]}" \
-            --notes-file dist/RELEASE_NOTES.md
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            release_flags+=(--verify-tag)
+          fi
+          gh release create "v$VERSION" "${assets[@]}" "${release_flags[@]}" --title "CovePlayer $VERSION"

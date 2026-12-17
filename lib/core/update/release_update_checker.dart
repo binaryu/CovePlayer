@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../storage/app_preferences_models.dart';
 import '../network/cove_user_agent.dart';
 import '../network/cove_http_client.dart';
 
@@ -10,7 +11,7 @@ import '../network/cove_http_client.dart';
 ///
 /// It never consumes a download URL or invokes a package installer. The UI can
 /// open [ReleaseUpdateCheck.releasePage], which is constructed locally from a
-/// validated stable tag.
+/// validated release tag.
 abstract interface class ReleaseUpdateChecker {
   Future<ReleaseUpdateCheck> check({required String currentVersion});
 }
@@ -68,18 +69,17 @@ class ReleaseUpdateCheck {
   bool get hasUpdate => status == ReleaseUpdateStatus.updateAvailable;
 }
 
-/// A strict three-part stable version. Pre-release and build metadata are not
-/// update-channel tags and are deliberately rejected.
 class ReleaseVersion implements Comparable<ReleaseVersion> {
-  const ReleaseVersion._(this.major, this.minor, this.patch);
+  const ReleaseVersion._(this.major, this.minor, this.patch, this.dev);
 
   static final _pattern = RegExp(
-    r'^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})$',
+    r'^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})(?:-dev\.([1-9]\d{0,8}))?$',
   );
 
   final int major;
   final int minor;
   final int patch;
+  final int? dev;
 
   static ReleaseVersion? tryParse(String value) {
     final match = _pattern.firstMatch(value.trim());
@@ -88,6 +88,7 @@ class ReleaseVersion implements Comparable<ReleaseVersion> {
       int.parse(match.group(1)!),
       int.parse(match.group(2)!),
       int.parse(match.group(3)!),
+      match.group(4) == null ? null : int.parse(match.group(4)!),
     );
   }
 
@@ -97,25 +98,33 @@ class ReleaseVersion implements Comparable<ReleaseVersion> {
     if (majorComparison != 0) return majorComparison;
     final minorComparison = minor.compareTo(other.minor);
     if (minorComparison != 0) return minorComparison;
-    return patch.compareTo(other.patch);
+    final patchComparison = patch.compareTo(other.patch);
+    if (patchComparison != 0) return patchComparison;
+    if (dev == other.dev) return 0;
+    if (dev == null) return 1;
+    if (other.dev == null) return -1;
+    return dev!.compareTo(other.dev!);
   }
 
   @override
-  String toString() => '$major.$minor.$patch';
+  String toString() =>
+      dev == null ? '$major.$minor.$patch' : '$major.$minor.$patch-dev.$dev';
 
   @override
   bool operator ==(Object other) =>
       other is ReleaseVersion &&
       major == other.major &&
       minor == other.minor &&
-      patch == other.patch;
+      patch == other.patch &&
+      dev == other.dev;
 
   @override
-  int get hashCode => Object.hash(major, minor, patch);
+  int get hashCode => Object.hash(major, minor, patch, dev);
 }
 
 class GitHubReleaseUpdateChecker implements ReleaseUpdateChecker {
   GitHubReleaseUpdateChecker({
+    this.channel = UpdateChannel.stable,
     this.client,
     this.timeout = const Duration(seconds: 8),
   });
@@ -126,6 +135,7 @@ class GitHubReleaseUpdateChecker implements ReleaseUpdateChecker {
   );
   static const maxResponseBytes = 64 * 1024;
 
+  final UpdateChannel channel;
   final http.Client? client;
   final Duration timeout;
 
@@ -144,14 +154,16 @@ class GitHubReleaseUpdateChecker implements ReleaseUpdateChecker {
       if (!abort.isCompleted) abort.complete();
     });
     try {
-      Future<http.StreamedResponse> fetch(Uri endpoint) {
+      Future<http.StreamedResponse> fetch(Uri endpoint, {bool raw = false}) {
         final request =
             http.AbortableRequest('GET', endpoint, abortTrigger: abort.future)
               ..followRedirects = false
               ..maxRedirects = 0
               ..headers.addAll(
                 withCovePlayerUserAgent({
-                  'Accept': 'application/vnd.github+json',
+                  'Accept': raw
+                      ? 'application/vnd.github.raw+json'
+                      : 'application/vnd.github+json',
                   'X-GitHub-Api-Version': '2022-11-28',
                 }),
               );
@@ -186,8 +198,45 @@ class GitHubReleaseUpdateChecker implements ReleaseUpdateChecker {
       if (payload is! Map<String, dynamic>) {
         return const ReleaseUpdateCheck.unavailable();
       }
-      final release = _parseStableRelease(payload);
-      if (release == null) return const ReleaseUpdateCheck.unavailable();
+      final stable = _parseRelease(payload, preview: false);
+      if (stable == null) return const ReleaseUpdateCheck.unavailable();
+      var release = stable;
+      if (channel != UpdateChannel.stable) {
+        final index = await fetch(
+          latestReleaseEndpoint.resolve(
+            '../contents/channels.json?ref=channels',
+          ),
+          raw: true,
+        );
+        if (index.statusCode != 200) {
+          await _discard(index);
+          return const ReleaseUpdateCheck.unavailable();
+        }
+        final choices = await _readPayload(index, abort);
+        if (choices is! Map || choices[channel.name] is! String) {
+          return const ReleaseUpdateCheck.unavailable();
+        }
+        final pick = ReleaseVersion.tryParse(choices[channel.name] as String);
+        if (pick == null) return const ReleaseUpdateCheck.unavailable();
+        if (pick.compareTo(stable) > 0) {
+          if (pick.dev == null) return const ReleaseUpdateCheck.unavailable();
+          release = pick;
+        }
+      }
+      if (release.dev != null && release.compareTo(current) > 0) {
+        final candidate = await fetch(
+          latestReleaseEndpoint.resolve('tags/v$release'),
+        );
+        if (candidate.statusCode != 200) {
+          await _discard(candidate);
+          return const ReleaseUpdateCheck.unavailable();
+        }
+        final data = await _readPayload(candidate, abort);
+        if (data is! Map<String, dynamic> ||
+            _parseRelease(data, preview: true) != release) {
+          return const ReleaseUpdateCheck.unavailable();
+        }
+      }
       if (release.compareTo(current) <= 0) {
         return ReleaseUpdateCheck.upToDate(
           currentVersion: current,
@@ -238,16 +287,20 @@ class GitHubReleaseUpdateChecker implements ReleaseUpdateChecker {
     return jsonDecode(utf8.decode(bytes));
   }
 
-  ReleaseVersion? _parseStableRelease(Map<String, dynamic> payload) {
+  ReleaseVersion? _parseRelease(
+    Map<String, dynamic> payload, {
+    required bool preview,
+  }) {
     if (payload['draft'] is! bool ||
         payload['draft'] != false ||
         payload['prerelease'] is! bool ||
-        payload['prerelease'] != false) {
+        payload['prerelease'] != preview) {
       return null;
     }
     final tag = payload['tag_name'];
     if (tag is! String || !tag.startsWith('v')) return null;
-    return ReleaseVersion.tryParse(tag.substring(1));
+    final version = ReleaseVersion.tryParse(tag.substring(1));
+    return (version?.dev != null) == preview ? version : null;
   }
 
   Future<void> _discard(http.StreamedResponse response) async {

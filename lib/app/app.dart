@@ -67,7 +67,6 @@ class _CovePlayerAppState extends State<CovePlayerApp>
     const CoveCupertinoArtwork(null, null),
   );
   late final SessionController _sessionController;
-  late final ReleaseUpdateChecker _updateChecker;
   final _navigatorKey = GlobalKey<NavigatorState>();
   late final WindowsMediaOpenCoordinator _windowsMediaOpenCoordinator;
   AndroidMediaOpenCoordinator? _androidMediaOpenCoordinator;
@@ -121,7 +120,6 @@ class _CovePlayerAppState extends State<CovePlayerApp>
       );
     }
     unawaited(ServerTransferLinkBridge.initialize(_handleServerTransferLink));
-    _updateChecker = widget.updateChecker ?? GitHubReleaseUpdateChecker();
     _windowsMediaOpenCoordinator = WindowsMediaOpenCoordinator(
       navigatorKey: _navigatorKey,
       preferences: _preferences,
@@ -363,7 +361,10 @@ class _CovePlayerAppState extends State<CovePlayerApp>
 
     try {
       if (!_preferences.checkForUpdatesOnStartup || !mounted) return;
-      final result = await _updateChecker.check(
+      final checker =
+          widget.updateChecker ??
+          GitHubReleaseUpdateChecker(channel: _preferences.updateChannel);
+      final result = await checker.check(
         currentVersion: await CoveAppVersion.loadReleaseVersion(),
       );
       if (!mounted || !result.hasUpdate || result.releasePage == null) return;

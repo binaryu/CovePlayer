@@ -51,7 +51,7 @@ Windows 必须分发完整的 `build/windows/x64/runner/Release/`。
 .\tool\package_beta_release.ps1
 ```
 
-脚本默认生成 Android ARM64、Android TV ARMv7、Windows x64 便携包与安装程序。`-SkipWindowsInstaller` 可跳过 Windows 安装程序；`-UpdateLogPath <文件>` 可附带更新日志。`-AllowClientDandanSecret` 与 `-AllowClientTraktSecret` 分别显式注入本地弹弹 Play 和 Trakt 凭据，包括可提取的密钥；未启用时对应功能显示未配置。发布版本为 `<version>-<9 位 Git 哈希>+<Git 提交数>`，产物如 `CovePlayer_android_<发布版本>_arm64-v8a.apk`，输出位于 `dist/CovePlayer_<发布版本>/`。`pubspec.yaml` 中的 `+1` 是非发布构建的占位值，发布时 Android `versionCode` 使用完整 Git 历史的提交数；旧日期编号的 APK 无法被较小 `versionCode` 的新包直接覆盖升级。正式发布保持 `vX.Y.Z` 标签和独立的发布阶段。
+脚本默认生成 Android ARM64、Android TV ARMv7、Windows x64 便携包与安装程序。`-SkipWindowsInstaller` 可跳过 Windows 安装程序；`-UpdateLogPath <文件>` 可附带更新日志。`-AllowClientDandanSecret` 与 `-AllowClientTraktSecret` 分别显式注入本地弹弹 Play 和 Trakt 凭据，包括可提取的密钥；未启用时对应功能显示未配置。本地打包版本为 `<version>-<9 位 Git 哈希>+<Git 提交数>`，产物如 `CovePlayer_android_<发布版本>_arm64-v8a.apk`，输出位于 `dist/CovePlayer_<发布版本>/`。`pubspec.yaml` 中的 `+1` 是非发布构建的占位值，本地脚本的 Android `versionCode` 使用完整 Git 历史的提交数；旧日期编号的 APK 无法被较小 `versionCode` 的新包直接覆盖升级。线上构建号由下方 Release 工作流分配。
 
 Windows 便携包通过根目录的 `CovePlayer.portable` 标记启用 `userdata/`；安装版使用系统用户数据目录。
 
@@ -112,17 +112,23 @@ CI 执行架构检查、格式检查、静态分析和测试。只修改文档�
 | 工作流 | 触发 | 作用 |
 | --- | --- | --- |
 | `.github/workflows/ci.yml` | `main` 推送、Pull Request | 常规质量检查 |
-| `.github/workflows/release.yml` | 手动或 `v*` 标签 | 手动构建测试包或签名验收包，版本标签构建 Android 和 Windows 并按签名状态发布 |
+| `.github/workflows/release.yml` | 手动、标签、可选主分支推送和每周计划 | 构建验收包、尝鲜版或正式版 |
+| `.github/workflows/channels.yml` | 发布流程结束、每天、手动 | 将每日版和尝鲜版写入独立的 channels 分支 |
 | `.github/workflows/build-libmpv-candidate.yml` | 手动 | 生成 libmpv 候选包 |
 
 Release 工作流从 Actions Secrets 读取 `COVE_TMDB_READ_ACCESS_TOKEN`、`COVE_TRAKT_CLIENT_ID`、`COVE_TRAKT_CLIENT_SECRET`、`COVE_SIMKL_CLIENT_ID`、`COVE_DANDAN_PLAY_APP_ID` 和 `COVE_DANDAN_PLAY_APP_SECRET`。Trakt 和弹弹 Play 各自的两项必须成对填写。未配置的服务不内置凭据。Simkl 回调地址为 `coveplayer://oauth/simkl`。Android 和 Windows 构建使用 AES-GCM 打包配置，解密材料也会随客户端分发，只能避免直接明文存放。仅配置服务商允许分发的应用信息。
 
-全量测试在 Verify 工作流中执行。Release 工作流单独执行静态分析和构建，手动运行默认使用测试签名，不创建 Release。在 main 上勾选 signed_android 时只构建正式签名 Android 验收包，从 android-apks 下载；签名配置不完整时构建失败。正式签名通过 Settings → Secrets and variables → Actions 配置上文四项 Secrets。编译进客户端的配置可被提取，不适合存放私密服务凭据。
+手动运行 Release 默认只生成测试签名包。在 main 上保持 publish=none 并勾选 signed_android 可只生成正式签名 Android 验收包，从 android-apks 下载。验收包不发版。签名验收和公开发布要求四项签名 Secrets 齐全，否则停止。
 
-发布工作流以标签提交的完整 Git 历史提交数作为构建号。首次发布后应沿用同一主线，避免重写历史导致构建号回退。
+在 main 手动选择 publish=preview 会发布 GitHub 预发布版，如 0.1.1-dev.9；publish=stable 会立即发布正式版（也用于紧急修复）。目标版本取 GitHub 最新正式版的补丁号加一。也可推送更高的 vX.Y.Z 正式标签指定版本。公开发布自动生成 GitHub 更新说明，只有正式版标记 Latest。
 
-标签必须与 `pubspec.yaml` 的语义版本一致，例如 `version: 0.1.0+1` 对应 `v0.1.0`。正式签名不完整时只保留测试 Artifact，不创建 GitHub Release；`alpha`/`beta` 创建预发布，`stable` 创建正式 Release。
+Android versionCode 和尝鲜序号使用 Release 工作流运行编号加 6（切换前最后一个构建号）。编号可跳号，不依赖提交数；同一提交转正式版也有新构建号。请勿重置工作流编号或用旧运行重新发布，失败后应发起新运行。
+
+可选仓库变量（Settings → Secrets and variables → Actions → Variables），默认关闭：
+
+- COVE_AUTO_PREVIEW=true：main 推送自动发布尝鲜版。
+- COVE_AUTO_STABLE=true：每周一北京时间 08:00 检查最新完整尝鲜包，满 72 小时且对应 main 提交的 Verify 成功后，从该提交重新构建正式版。未满足条件则本周跳过，不回退到旧提交。
 
 首个正式版从 `0.1.0` 开始，不迁移测试版数据。Android 同包名换签名需要卸载测试版再安装，卸载会删除应用本地数据。后续发布沿用正式签名，并确保构建号递增。
 
-应用内更新检查只接受非草稿、非预发布且标签符合 `vX.Y.Z` 的稳定 Release，并只打开发布页，不自动安装。
+关于 → 更新渠道默认稳定版，仅保存在本机。所有渠道都接收正式版。尝鲜版跟随最新完整预发布；每日版以北京时间 04:00 为截止时间，选取此前已发布、Android 和 Windows 产物完整且对应 Verify 成功的尝鲜版，不重复打包。首次部署可手动运行 Update channels 初始化 channels 分支。客户端只打开经 GitHub 标签核验的发布页，不自动安装或降级。

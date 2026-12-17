@@ -166,6 +166,7 @@ extension AppPreferencesRestore on AppPreferences {
       AppPreferences._playbackVersionPreferenceKey,
       AppPreferences._livePlaybackPreferenceKey,
       AppPreferences._subtitleDelayKey,
+      AppPreferences._updateChannelKey,
       AppPreferences._checkForUpdatesOnStartupKey,
       _ignoreInvalidCertificatesKey,
       AppPreferences._autoHideBottomNavigationKey,
@@ -716,6 +717,10 @@ extension AppPreferencesRestore on AppPreferences {
     );
     _subtitleDelayMilliseconds = _subtitleDelayFor(
       values[AppPreferences._subtitleDelayKey],
+    );
+    _updateChannel = UpdateChannel.values.firstWhere(
+      (channel) => channel.name == values[AppPreferences._updateChannelKey],
+      orElse: () => UpdateChannel.stable,
     );
     _checkForUpdatesOnStartup =
         values[AppPreferences._checkForUpdatesOnStartupKey] == 'true';

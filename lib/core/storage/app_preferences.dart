@@ -249,6 +249,7 @@ class AppPreferences extends ChangeNotifier {
   static const _showResourceSearchKey = 'show_resource_search';
   static const _hideResourceFolderFilterKey = 'hide_resource_folder_filter';
   static const _serverFoldersKey = 'server_folders';
+  static const _updateChannelKey = 'update_channel';
   static const _checkForUpdatesOnStartupKey = 'check_for_updates_on_startup';
   static const _showFeaturedCarouselKey = 'show_featured_carousel';
   static const _carouselExclusionRulesKey = 'carousel_exclusion_rules';
@@ -670,6 +671,7 @@ class AppPreferences extends ChangeNotifier {
   bool _showResourceSearch = true;
   bool _hideResourceFolderFilter = true;
   var _serverFolders = <String, String>{};
+  UpdateChannel _updateChannel = UpdateChannel.stable;
   bool _checkForUpdatesOnStartup = false;
   bool _ignoreInvalidCertificates = false;
   Map<CoveNetworkService, CoveProxyRoute> _networkProxyRoutes = const {};
@@ -882,6 +884,7 @@ class AppPreferences extends ChangeNotifier {
           .toSet()
           .toList()
         ..sort();
+  UpdateChannel get updateChannel => _updateChannel;
   bool get checkForUpdatesOnStartup => _checkForUpdatesOnStartup;
   bool get autoOpenLastLibraryOnStartup => _autoOpenLastLibraryOnStartup;
   List<CupertinoHomePageConfiguration> get cupertinoHomePages =>
@@ -3388,6 +3391,13 @@ class AppPreferences extends ChangeNotifier {
     }
     notifyListeners();
     await _writeDebounced(_serverFoldersKey, jsonEncode(_serverFolders));
+  }
+
+  Future<void> setUpdateChannel(UpdateChannel value) async {
+    if (_updateChannel == value) return;
+    await _storage.write(key: _updateChannelKey, value: value.name);
+    _updateChannel = value;
+    notifyListeners();
   }
 
   Future<void> setCheckForUpdatesOnStartup(bool value) async {

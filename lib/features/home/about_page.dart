@@ -9,12 +9,19 @@ import '../../app/cove_design.dart';
 import '../../app/cove_feedback.dart';
 import '../../app/cove_localizations.dart';
 import '../../app/cove_modal.dart';
+import '../../app/cove_motion.dart';
 import '../../app/cove_settings.dart';
 import '../../app/windows_window_controls.dart';
 import '../../core/storage/app_preferences.dart';
 import '../../core/update/release_update_checker.dart';
 import '../servers/session_controller.dart';
 import 'crash_diagnostics_page.dart';
+
+const _channelLabels = {
+  UpdateChannel.stable: '稳定版',
+  UpdateChannel.daily: '每日版',
+  UpdateChannel.preview: '尝鲜版',
+};
 
 class AboutPage extends StatefulWidget {
   const AboutPage({
@@ -50,7 +57,13 @@ class _AboutPageState extends State<AboutPage> {
 
   Future<void> _loadVersion() async {
     final version = await CoveAppVersion.load();
-    if (mounted) setState(() => _version = version);
+    if (mounted) {
+      setState(
+        () => _version = version.contains('-dev.')
+            ? version.split('+').first
+            : version,
+      );
+    }
   }
 
   @override
@@ -71,10 +84,21 @@ class _AboutPageState extends State<AboutPage> {
                 value: context.l10n.text(_checkingForUpdates ? '正在检查' : '检查更新'),
                 onTap: _checkingForUpdates ? null : _checkForUpdates,
               ),
+              if (preferences != null)
+                CoveSettingsTile(
+                  icon: Icons.alt_route_rounded,
+                  title: context.l10n.text('更新渠道'),
+                  value: context.l10n.text(
+                    _channelLabels[preferences.updateChannel]!,
+                  ),
+                  onTap: _checkingForUpdates
+                      ? null
+                      : () => _selectChannel(preferences),
+                ),
               CoveSettingsSwitchTile(
                 icon: Icons.update_rounded,
                 title: context.l10n.text('每次启动时检查更新'),
-                description: context.l10n.text('只检查 GitHub 正式发布，不自动下载或安装。'),
+                description: context.l10n.text('按所选渠道检查，不自动下载或安装。'),
                 value:
                     preferences?.checkForUpdatesOnStartup ??
                     _checkForUpdatesOnStartup,
@@ -132,6 +156,48 @@ class _AboutPageState extends State<AboutPage> {
     );
   }
 
+  Future<void> _selectChannel(AppPreferences preferences) async {
+    final selected = await Navigator.of(context).push(
+      CoveRoute<UpdateChannel>(
+        preference: preferences.motionPreference,
+        pageTransition: preferences.pageTransition,
+        builder: (context) => CoveSettingsPage(
+          title: context.l10n.text('更新渠道'),
+          children: [
+            CoveSettingsSection(
+              children: [
+                for (final channel in UpdateChannel.values)
+                  CoveSettingsTile(
+                    icon: switch (channel) {
+                      UpdateChannel.stable => Icons.verified_outlined,
+                      UpdateChannel.daily => Icons.today_outlined,
+                      UpdateChannel.preview => Icons.science_outlined,
+                    },
+                    title: context.l10n.text(_channelLabels[channel]!),
+                    description: context.l10n.text(switch (channel) {
+                      UpdateChannel.stable => '只接收正式发布的版本。',
+                      UpdateChannel.daily => '每天选取通过检查的尝鲜版。',
+                      UpdateChannel.preview => '第一时间体验新功能，可能不稳定。',
+                    }),
+                    trailing: channel == preferences.updateChannel
+                        ? const Icon(Icons.check_rounded)
+                        : const SizedBox.shrink(),
+                    onTap: () => Navigator.of(context).pop(channel),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || selected == null) return;
+    try {
+      await preferences.setUpdateChannel(selected);
+    } on Object {
+      if (mounted) showCoveFeedback(context, context.l10n.text('更新渠道保存失败'));
+    }
+  }
+
   Future<void> _setCheckForUpdatesOnStartup(bool value) async {
     final preferences = widget.preferences;
     if (preferences != null) {
@@ -186,8 +252,14 @@ class _AboutPageState extends State<AboutPage> {
     ReleaseUpdateCheck result;
     try {
       final currentVersion = await CoveAppVersion.loadReleaseVersion();
-      result = await (widget.updateChecker ?? GitHubReleaseUpdateChecker())
-          .check(currentVersion: currentVersion);
+      result =
+          await (widget.updateChecker ??
+                  GitHubReleaseUpdateChecker(
+                    channel:
+                        widget.preferences?.updateChannel ??
+                        UpdateChannel.stable,
+                  ))
+              .check(currentVersion: currentVersion);
     } on Object {
       result = const ReleaseUpdateCheck.unavailable();
     }
@@ -211,7 +283,7 @@ class _AboutPageState extends State<AboutPage> {
           ),
         );
       case ReleaseUpdateStatus.upToDate:
-        showCoveFeedback(context, context.l10n.text('当前已是最新稳定版本'));
+        showCoveFeedback(context, context.l10n.text('当前渠道暂无更新'));
       case ReleaseUpdateStatus.noStableRelease:
         showCoveFeedback(context, context.l10n.text('暂无正式版本'));
       case ReleaseUpdateStatus.invalidCurrentVersion:

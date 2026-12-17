@@ -5,7 +5,7 @@ param(
     [Parameter(Mandatory)]
     [string]$ReleaseName,
     [Parameter(Mandatory)]
-    [ValidatePattern('^\d+\.\d+\.\d+$')]
+    [ValidatePattern('^[0-9]+[.][0-9]+[.][0-9]+(-dev[.][1-9][0-9]*|-[a-f0-9]{9})?$')]
     [string]$Version,
     [Parameter(Mandatory)]
     [ValidatePattern('^\d+$')]

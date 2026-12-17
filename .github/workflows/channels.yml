@@ -1,0 +1,27 @@
+name: Update channels
+
+on:
+  schedule:
+    - cron: '0 20 * * *'
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency: update-channels
+
+jobs:
+  channels:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/github-script@v7
+        with:
+          script: await require('./tool/release_plan.cjs').updateChannels({github, context, core})

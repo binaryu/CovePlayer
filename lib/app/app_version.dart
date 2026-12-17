@@ -12,7 +12,9 @@ class CoveAppVersion {
 
   static String format(String version, {String buildNumber = ''}) {
     final normalized = version.trim();
-    if (!RegExp(r'^\d+\.\d+\.\d+(?:-[a-f0-9]{9})?$').hasMatch(normalized) ||
+    if (!RegExp(
+          r'^[0-9]+[.][0-9]+[.][0-9]+(?:-[a-f0-9]{9}|-dev[.][1-9][0-9]*)?$',
+        ).hasMatch(normalized) ||
         (buildNumber.isNotEmpty && !RegExp(r'^\d+$').hasMatch(buildNumber))) {
       return fallback;
     }
@@ -29,18 +31,8 @@ class CoveAppVersion {
     }
   }
 
-  /// Returns a stable three-part version for the independent release channel.
-  /// Platform metadata is ignored because it is not part of a GitHub tag.
   static Future<String> loadReleaseVersion() async {
-    try {
-      final info = await PackageInfo.fromPlatform();
-      final candidate = info.version.trim();
-      if (RegExp(r'^\d+\.\d+\.\d+$').hasMatch(candidate)) {
-        return candidate;
-      }
-    } on Object {
-      // The checked-in fallback still makes a bounded, stable comparison.
-    }
-    return releaseVersion;
+    final version = (await load()).split('+').first;
+    return version.replaceFirst(RegExp(r'-[a-f0-9]{9}$'), '');
   }
 }

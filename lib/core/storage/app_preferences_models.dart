@@ -11,6 +11,8 @@ enum AppVisualStyle { material3, cupertino }
 
 enum CupertinoGlassStyle { none, frosted, liquid }
 
+enum UpdateChannel { stable, daily, preview }
+
 enum CupertinoGlassIntensity { standard, extreme }
 
 enum CupertinoDetailTransition { standard, cardExpand }
