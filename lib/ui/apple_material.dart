@@ -16,6 +16,7 @@ enum AppleMaterialPath {
   solid,
   frosted,
   frostedLiquidFallback,
+  lightweightGlass,
   opticalCompositor,
 }
 
@@ -105,6 +106,8 @@ abstract final class AppleMaterialDiagnostics {
           ? (premiumRenderNodePresent
                 ? 'premium_renderer_present'
                 : 'premium_widget_pending')
+          : path == AppleMaterialPath.lightweightGlass
+          ? 'standard_shader'
           : path == AppleMaterialPath.solid
           ? 'solid'
           : 'backdrop_blur',
@@ -304,7 +307,10 @@ class _AppleMaterialSurfaceState extends State<AppleMaterialSurface> {
   @override
   void didUpdateWidget(covariant AppleMaterialSurface oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.allowLiquid != widget.allowLiquid) _startPremiumIfNeeded();
+    if (oldWidget.allowLiquid != widget.allowLiquid ||
+        oldWidget.droplet != widget.droplet) {
+      _startPremiumIfNeeded();
+    }
   }
 
   void _onPreferencesChanged() {
@@ -317,8 +323,14 @@ class _AppleMaterialSurfaceState extends State<AppleMaterialSurface> {
     if (mounted) setState(() {});
   }
 
+  bool get _needsPremium =>
+      _preferences?.cupertinoGlassIntensity ==
+          CupertinoGlassIntensity.extreme ||
+      (widget.droplet != null && !widget.droplet!.rect.isEmpty);
+
   void _startPremiumIfNeeded() {
     if (!widget.allowLiquid ||
+        !_needsPremium ||
         !_supported ||
         _premiumReady ||
         _premiumFailed ||
@@ -358,7 +370,10 @@ class _AppleMaterialSurfaceState extends State<AppleMaterialSurface> {
     final rect = root is RenderBox && root.attached && root.hasSize
         ? root.localToGlobal(Offset.zero) & root.size
         : null;
-    final premiumNode = root != null && _containsPremiumNode(root);
+    final premiumNode =
+        path == AppleMaterialPath.opticalCompositor &&
+        root != null &&
+        _containsPremiumNode(root);
     AppleMaterialDiagnostics.publish(
       widget.role,
       path,
@@ -439,14 +454,16 @@ class _AppleMaterialSurfaceState extends State<AppleMaterialSurface> {
         requestedLiquid &&
         _supported &&
         coveCupertinoGlassShadersReady &&
-        _premiumReady &&
+        (!_needsPremium || _premiumReady) &&
         !reduceEffects &&
         trial != 'solid' &&
         trial != 'frosted';
     final path = noGlass || reduceEffects || trial == 'solid'
         ? AppleMaterialPath.solid
         : optical
-        ? AppleMaterialPath.opticalCompositor
+        ? (_needsPremium
+              ? AppleMaterialPath.opticalCompositor
+              : AppleMaterialPath.lightweightGlass)
         : trial == 'frosted' || !requestedLiquid
         ? AppleMaterialPath.frosted
         : AppleMaterialPath.frostedLiquidFallback;
@@ -457,7 +474,7 @@ class _AppleMaterialSurfaceState extends State<AppleMaterialSurface> {
         : trial == 'solid' || trial == 'frosted'
         ? 'explicit_build_trial'
         : optical
-        ? 'premium_engine_backdrop'
+        ? (_needsPremium ? 'premium_engine_backdrop' : 'standard_shader')
         : requestedLiquid
         ? (!_supported
               ? 'shader_filter_unsupported'
@@ -477,9 +494,11 @@ class _AppleMaterialSurfaceState extends State<AppleMaterialSurface> {
         : requestedLiquid
         ? 'liquid'
         : 'frosted';
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _publishPath(path, reason, requested);
-    });
+    if (widget.role != 'cupertino-floating') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _publishPath(path, reason, requested);
+      });
+    }
 
     final droplet = widget.droplet;
     if (droplet != null && !droplet.rect.isEmpty) {
@@ -529,14 +548,9 @@ class _AppleMaterialSurfaceState extends State<AppleMaterialSurface> {
     );
     Widget surface;
     if (optical) {
-      // Public MIT premium API under the same isShaderFilterSupported gate:
-      // its own-layer path uses native BackdropFilterLayer(ImageFilter.shader),
-      // captureImage=null, NOT the standard/dummyImage lightweight branch.
-      // Child content is painted above that pass; no Dart screenshot/capture
-      // loop, no periodic texture, and no own shadow fed back into the sampler.
       surface = AdaptiveGlass(
-        quality: GlassQuality.premium,
-        useOwnLayer: true,
+        quality: extreme ? GlassQuality.premium : GlassQuality.standard,
+        useOwnLayer: extreme,
         allowElevation: false,
         isInteractive: true,
         shape: LiquidRoundedSuperellipse(
