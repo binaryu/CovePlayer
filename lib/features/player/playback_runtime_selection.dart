@@ -13,6 +13,7 @@ PlaybackRuntimeResolution resolveCurrentPlaybackRuntime(
   final platform = switch (defaultTargetPlatform) {
     TargetPlatform.android => PlaybackPlatform.android,
     TargetPlatform.windows => PlaybackPlatform.windows,
+    TargetPlatform.linux => PlaybackPlatform.linux,
     _ => PlaybackPlatform.other,
   };
   return const PlaybackRuntimeResolver().resolve(

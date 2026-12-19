@@ -136,6 +136,7 @@ class _MdkController extends MdkVideoController {
           ['FFmpeg'],
         TargetPlatform.android => ['AMediaCodec', 'FFmpeg'],
         TargetPlatform.windows => ['MFT:d3d=11', 'D3D11', 'DXVA', 'FFmpeg'],
+        TargetPlatform.linux => ['VAAPI', 'VDPAU', 'CUDA', 'FFmpeg'],
         _ => throw UnsupportedError('MDK is unavailable on this platform'),
       };
       _seekMode = preferences.seekMode;
@@ -204,7 +205,9 @@ class _MdkController extends MdkVideoController {
         );
       });
       player.media = source.url.toString();
-      final preparation = defaultTargetPlatform == TargetPlatform.windows
+      final preparation =
+          (defaultTargetPlatform == TargetPlatform.windows ||
+              defaultTargetPlatform == TargetPlatform.linux)
           ? player.prepare(
               position: position.inMilliseconds,
               flags: mdk.SeekFlag(
@@ -221,7 +224,8 @@ class _MdkController extends MdkVideoController {
           ? (1000 / frameRate).ceil()
           : 0;
       final reachedLastFrame =
-          defaultTargetPlatform == TargetPlatform.windows &&
+          (defaultTargetPlatform == TargetPlatform.windows ||
+              defaultTargetPlatform == TargetPlatform.linux) &&
           position > Duration.zero &&
           info.duration > 0 &&
           position.inMilliseconds >= info.duration - lastFrameMilliseconds &&

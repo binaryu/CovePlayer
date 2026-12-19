@@ -2,7 +2,7 @@ part of 'player_page.dart';
 
 extension _PlayerPageWindowsActions on _PlayerPageState {
   Future<void> _continueInExternalMpv() async {
-    if (!_isWindows || _isLocalPlayback || _isLeaving) return;
+    if (!isWindowsOnly || _isLocalPlayback || _isLeaving) return;
     final item = _currentItem;
     if (item == null) return;
     final resumePosition = await resolveExternalMpvResumePosition(
@@ -121,7 +121,7 @@ extension _PlayerPageWindowsActions on _PlayerPageState {
   }
 
   Future<void> _setWindowsPlayerWindowMode(WindowsPlayerWindowMode mode) async {
-    if (!_isWindows || _isLeaving) return;
+    if (!isWindowsOnly || _isLeaving) return;
     if (_windowsFullscreen) await _setWindowsFullscreen(false);
     final changed = await WindowsPlayerWindow.setMode(mode);
     if (!mounted || !changed) return;
@@ -152,7 +152,7 @@ extension _PlayerPageWindowsActions on _PlayerPageState {
   }
 
   Future<void> _toggleDimSecondaryDisplays() async {
-    if (!_isWindows || _isLeaving) return;
+    if (!isWindowsOnly || _isLeaving) return;
     final target = !_dimSecondaryDisplays;
     await WindowsPlayerWindow.setDimSecondaryDisplays(target);
     if (!mounted) return;
@@ -183,7 +183,7 @@ extension _PlayerPageWindowsActions on _PlayerPageState {
   }
 
   void _syncWindowsTaskbarPlaybackState({bool force = false}) {
-    if (!_isWindows || _isLeaving) return;
+    if (!isWindowsOnly || _isLeaving) return;
     if (!force &&
         _lastTaskbarVisible == true &&
         _lastTaskbarPlaying == _playing &&
@@ -206,7 +206,7 @@ extension _PlayerPageWindowsActions on _PlayerPageState {
   }
 
   void _clearWindowsTaskbarPlaybackState() {
-    if (!_isWindows || _lastTaskbarVisible == false) return;
+    if (!isWindowsOnly || _lastTaskbarVisible == false) return;
     _lastTaskbarVisible = false;
     unawaited(
       WindowsPlayerWindow.setTaskbarPlaybackState(
@@ -216,5 +216,62 @@ extension _PlayerPageWindowsActions on _PlayerPageState {
         hasNext: false,
       ),
     );
+  }
+
+  void _startLinuxMpris() {
+    if (!isLinuxDesktop) return;
+    final service = LinuxMprisService(
+      onPlay: () {
+        if (mounted && !_playing) _togglePlayback();
+      },
+      onPause: () {
+        if (mounted && _playing) _togglePlayback();
+      },
+      onPlayPause: () {
+        if (mounted) _togglePlayback();
+      },
+      onStop: () {
+        if (mounted && !_isLeaving) unawaited(_leavePlayer());
+      },
+      onNext: () {
+        if (mounted && _hasNext) _playNext();
+      },
+      onPrevious: () {
+        if (mounted && _hasPrevious) _playPrevious();
+      },
+      onSeek: (target) {
+        if (mounted && _canSeek) {
+          unawaited(_commitSeek(target.inMilliseconds.toDouble()));
+        }
+      },
+    );
+    _linuxMpris = service;
+    unawaited(service.start());
+    _syncLinuxMpris();
+  }
+
+  void _syncLinuxMpris() {
+    final service = _linuxMpris;
+    if (service == null || !mounted || _isLeaving) return;
+    service.update(
+      LinuxMprisSnapshot(
+        title: _currentItem?.name ?? _source.title,
+        subtitle: _source.subtitle ?? '',
+        artworkUrl: _source.artworkUri?.toString(),
+        playing: _playing,
+        position: _position,
+        duration: _duration,
+        canGoNext: _hasNext,
+        canGoPrevious: _hasPrevious,
+        canSeek: _canSeek,
+        speed: _speed,
+      ),
+    );
+  }
+
+  void _disposeLinuxMpris() {
+    final service = _linuxMpris;
+    _linuxMpris = null;
+    if (service != null) unawaited(service.dispose());
   }
 }

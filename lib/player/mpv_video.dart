@@ -15,6 +15,7 @@ import '../core/domain/video_audio_processing.dart';
 import 'anime4k_apply_failure.dart';
 import 'web_playback_policy.dart';
 import 'mpv_buffer_policy.dart';
+import 'linux_mpv_stability.dart';
 import 'mpv_core_capabilities.dart';
 import 'mpv_anime4k_assets.dart';
 import 'mpv_native_options.dart';
@@ -1005,6 +1006,7 @@ class _MpvVideoState extends State<MpvVideo> {
   var _reportedEnd = false;
   var _reportedOpenFailure = false;
   MpvTlsRelay? _tlsRelay;
+  LinuxHwdecFallbackWatchdog? _linuxHwdecWatchdog;
   var _reportedFirstFrame = false;
   var _reportedSubtitleCue = false;
   var _trackEmissionGeneration = 0;
@@ -1150,7 +1152,10 @@ class _MpvVideoState extends State<MpvVideo> {
     MediaKit.ensureInitialized();
     _player = Player(
       configuration: PlayerConfiguration(
-        logLevel: !kIsWeb && defaultTargetPlatform == TargetPlatform.windows
+        logLevel:
+            !kIsWeb &&
+                (defaultTargetPlatform == TargetPlatform.windows ||
+                    defaultTargetPlatform == TargetPlatform.linux)
             ? MPVLogLevel.info
             : MPVLogLevel.error,
         libass: _useNativeLibass,
@@ -1250,6 +1255,12 @@ class _MpvVideoState extends State<MpvVideo> {
           );
         }
       }),
+    );
+    _linuxHwdecWatchdog = LinuxHwdecFallbackWatchdog(
+      enabled: !kIsWeb && defaultTargetPlatform == TargetPlatform.linux,
+      decoderPreference: widget.decoderPreference,
+      onFallback: (reason) =>
+          applyLinuxSoftwareDecodeFallback(_player, reason: reason),
     );
     _subscriptions.add(_player.stream.error.listen(_handlePlayerError));
     _open();
@@ -1489,6 +1500,7 @@ class _MpvVideoState extends State<MpvVideo> {
       fields: {'prefix': log.prefix, 'mpv_level': level, 'message': log.text},
     );
     _recordMpvTransportIssue(log.text);
+    _linuxHwdecWatchdog?.onNativeLog(log.text);
     if (isError && !_primaryMediaReady.isCompleted && !_reportedOpenFailure) {
       final prefix = log.prefix.trim().toLowerCase();
       final text = log.text.trim();
@@ -1564,9 +1576,13 @@ class _MpvVideoState extends State<MpvVideo> {
       if (_disposed) return;
       if (!_reportedFirstFrame) {
         _reportedFirstFrame = true;
+        _linuxHwdecWatchdog?.onFirstFrame();
         widget.onFirstFrame();
       }
-      if (defaultTargetPlatform != TargetPlatform.windows) return;
+      if (defaultTargetPlatform != TargetPlatform.windows &&
+          defaultTargetPlatform != TargetPlatform.linux) {
+        return;
+      }
       await _recordWindowsRenderState(
         event: 'mpv_first_frame_rendered',
         level: RuntimeDiagnosticLevel.info,
@@ -1722,6 +1738,7 @@ class _MpvVideoState extends State<MpvVideo> {
     if (_primaryMediaReady.isCompleted) return;
     _pendingPrimaryMediaErrors.clear();
     _primaryMediaReady.complete();
+    _linuxHwdecWatchdog?.onMediaReady();
   }
 
   void _markPrimaryMediaReadyIfAvailable() {
@@ -2136,6 +2153,7 @@ class _MpvVideoState extends State<MpvVideo> {
   @override
   void dispose() {
     _disposed = true;
+    _linuxHwdecWatchdog?.dispose();
     unawaited(_tlsRelay?.dispose());
     if (!_primaryMediaReady.isCompleted) _primaryMediaReady.complete();
     final subscriptions = List<StreamSubscription<dynamic>>.of(_subscriptions);

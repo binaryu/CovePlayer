@@ -43,6 +43,7 @@ dependencies:
   ffi: ^2.2.0
   smb_connect: ^0.0.9
   win32: ^6.3.0
+  dbus: ^0.7.13
   canvas_danmaku:
     git:
       url: https://github.com/bggRGjQaUbCoE/canvas_danmaku.git

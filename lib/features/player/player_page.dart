@@ -104,6 +104,7 @@ import '../../core/domain/video_audio_processing.dart';
 import '../../player/player_engine.dart';
 import '../../player/playback_video_state.dart';
 import '../../player/mdk_video.dart';
+import '../../player/linux_mpris_service.dart';
 import '../../player/native_video_controller.dart';
 import '../../player/native_playback_bridge.dart';
 import 'trakt_playback_reporter.dart';
@@ -555,6 +556,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   bool _orientationLocked = false;
   bool _windowsFullscreen = false;
   bool _dimSecondaryDisplays = false;
+  LinuxMprisService? _linuxMpris;
   bool? _lastTaskbarVisible;
   bool? _lastTaskbarPlaying;
   bool? _lastTaskbarHasPrevious;
@@ -928,6 +930,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         if (mounted && !_isLeaving) _observeAutomaticSubtitleTracks();
       });
     }
+    _syncLinuxMpris();
   }
 
   PlaybackPreferences get _preferences =>
@@ -1138,7 +1141,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
 
-  bool get _isWindows => defaultTargetPlatform == TargetPlatform.windows;
+  bool get _isWindows => isDesktopShell;
 
   bool get _refreshingStream {
     final run = _refreshingRun;
@@ -1418,7 +1421,8 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _engine = switch (_runtime) {
       PlaybackRuntime.androidMedia3 => PlayerEnginePreference.exoPlayer,
       PlaybackRuntime.androidMdk ||
-      PlaybackRuntime.windowsMdk => PlayerEnginePreference.mdk,
+      PlaybackRuntime.windowsMdk ||
+      PlaybackRuntime.linuxMdk => PlayerEnginePreference.mdk,
       _ => PlayerEnginePreference.mpv,
     };
     CrashReporter.instance.setPlaybackContext(
@@ -1483,6 +1487,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         _windowsOpenMediaExit,
       );
       _syncWindowsTaskbarPlaybackState(force: true);
+      _startLinuxMpris();
     }
     if (_isAndroid) {
       unawaited(_setKeepScreenOn(true));
@@ -1498,7 +1503,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         ),
       );
     }
-    if (_isWindows) unawaited(_setWindowsFullscreen(true));
+    if (isWindowsOnly) unawaited(_setWindowsFullscreen(true));
     if (_source.offlineOnly) {
       OfflinePlaybackProgress.shared.begin(_activeServer, _target.itemId);
     }
@@ -4375,6 +4380,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     widget.preferences.removeListener(_onPreferencesChanged);
     if (_isWindows) {
       _clearWindowsTaskbarPlaybackState();
+      _disposeLinuxMpris();
       if (_dimSecondaryDisplays) {
         _dimSecondaryDisplays = false;
         unawaited(WindowsPlayerWindow.setDimSecondaryDisplays(false));

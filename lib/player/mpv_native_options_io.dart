@@ -10,6 +10,7 @@ import '../core/domain/anime4k_policy.dart';
 import '../core/domain/mpv_custom_configuration.dart';
 import '../core/domain/video_audio_processing.dart';
 import 'mpv_buffer_policy.dart';
+import 'linux_mpv_stability.dart';
 import 'mpv_core_capabilities.dart';
 import 'mpv_native_options_result.dart';
 import 'mpv_network_policy.dart';
@@ -189,7 +190,7 @@ Future<MpvNativeOptionsResult> applyMpvNativeOptions(
       'no',
     ]);
   }
-  if (Platform.isWindows) {
+  if (Platform.isWindows || Platform.isLinux) {
     try {
       await nativePlayer.command([
         'set',
@@ -607,6 +608,16 @@ Future<void> _applySubtitlePresentation(
       subtitleFontFamily,
     ]);
   } else {
+    if (Platform.isLinux) {
+      final fontDir = await ensureLinuxSubtitleFallbackFontDir();
+      if (fontDir != null) {
+        await _applyOptionalCommand(nativePlayer, [
+          'set',
+          'sub-fonts-dir',
+          fontDir,
+        ]);
+      }
+    }
     await _applyOptionalCommand(nativePlayer, [
       'set',
       'sub-font',

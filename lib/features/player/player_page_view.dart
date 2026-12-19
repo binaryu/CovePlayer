@@ -574,7 +574,7 @@ extension _PlayerPageView on _PlayerPageState {
                         top: 0,
                         left: 0,
                         right: 0,
-                        height: _isWindows && !_windowsFullscreen ? 112 : 82,
+                        height: isWindowsOnly && !_windowsFullscreen ? 112 : 82,
                         child: IgnorePointer(
                           child: DecoratedBox(
                             decoration: const BoxDecoration(
@@ -594,7 +594,7 @@ extension _PlayerPageView on _PlayerPageState {
                       if (_activeDanmakuComments case final activeDanmaku
                           when activeDanmaku.isNotEmpty)
                         Positioned(
-                          top: _isWindows && !_windowsFullscreen ? 44 : 0,
+                          top: isWindowsOnly && !_windowsFullscreen ? 44 : 0,
                           left: 0,
                           right: 0,
                           // Keep the lower comment lanes clear of the
@@ -658,7 +658,7 @@ extension _PlayerPageView on _PlayerPageState {
                                     : null,
                                 viewportHeight: MediaQuery.sizeOf(context)
                                     .height,
-                                overlayTop: _isWindows && !_windowsFullscreen
+                                overlayTop: isWindowsOnly && !_windowsFullscreen
                                     ? 44
                                     : 0,
                                 lineHeight: _preferences.danmakuLineHeight,
@@ -727,7 +727,7 @@ extension _PlayerPageView on _PlayerPageState {
                                 MediaQuery.viewPaddingOf(context).top,
                                 MediaQuery.paddingOf(context).top,
                               ) +
-                              (_isWindows && !_windowsFullscreen ? 118 : 86),
+                              (isWindowsOnly && !_windowsFullscreen ? 118 : 86),
                           left: 8,
                           child: _playbackStatisticsOverlay,
                         ),
@@ -740,7 +740,7 @@ extension _PlayerPageView on _PlayerPageState {
                         Positioned(
                           top:
                               MediaQuery.paddingOf(context).top +
-                              (_isWindows && !_windowsFullscreen ? 118 : 86),
+                              (isWindowsOnly && !_windowsFullscreen ? 118 : 86),
                           left: 0,
                           right: 0,
                           child: IgnorePointer(
@@ -1132,8 +1132,8 @@ extension _PlayerPageView on _PlayerPageState {
                                 (_isAndroid &&
                                     !_usesMpv &&
                                     !_source.offlineOnly) ||
-                                _isWindows,
-                            supportsDetachedWindow: _isWindows,
+                                isWindowsOnly,
+                            supportsDetachedWindow: isWindowsOnly,
                             detachedWindow:
                                 _windowsPlayerWindowMode ==
                                 WindowsPlayerWindowMode.detached,
@@ -1147,7 +1147,7 @@ extension _PlayerPageView on _PlayerPageState {
                                 unawaited(_toggleWindowsAlwaysOnTop()),
                             supportsWindowFullscreen: _isWindows,
                             windowFullscreen: _windowsFullscreen,
-                            windowedChrome: _isWindows && !_windowsFullscreen,
+                            windowedChrome: isWindowsOnly && !_windowsFullscreen,
                             speed: _speed,
                             resizeMode: _resizeMode,
                             videoZoom: _videoZoom,
