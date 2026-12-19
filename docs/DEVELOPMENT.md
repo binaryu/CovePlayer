@@ -55,6 +55,32 @@ Windows 必须分发完整的 `build/windows/x64/runner/Release/`。
 
 Windows 便携包通过根目录的 `CovePlayer.portable` 标记启用 `userdata/`；安装版使用系统用户数据目录。
 
+## Linux 桌面端构建与运行
+
+环境要求（Ubuntu / Debian）：
+
+```bash
+sudo apt-get install -y \
+  clang cmake ninja-build pkg-config \
+  libgtk-3-dev liblzma-dev \
+  libmpv-dev libmpv2 mpv \
+  libsecret-1-dev libjsoncpp-dev libwebkit2gtk-4.1-dev \
+  libcurl4-openssl-dev openjdk-17-jdk-headless xz-utils
+```
+
+本地开发与打包：
+
+```bash
+flutter config --enable-linux-desktop
+flutter pub get
+flutter build linux --release
+./tool/build_linux_release.sh
+```
+
+- **播放内核**：Linux 默认使用 `media_kit` / 系统 `libmpv`（`hwdec=auto-safe`，遇硬件解码初始化失败或首帧超时自动回退软解 `hwdec=no`，并内置 `HarmonyOS Sans SC` 回退字幕字体），可选 MDK（`third_party/fvp`）。
+- **系统集成**：GTK Runner 提供单实例转发（支持直接传入本地文件路径与 `coveplayer://` URI）、窗口尺寸与深浅色标题栏同步、`F11` / `Esc` 全屏、D-Bus MPRIS2 媒体控制；当桌面环境缺少 `libsecret` / Keyring 时自动回退到应用私有目录的 `0600` 权限 JSON 存储。
+- **打包产物**：`./tool/build_linux_release.sh` 输出 `dist/CovePlayer_linux_<version>_<arch>.tar.gz`（含 `.desktop` 与用户级 `install.sh` / `uninstall.sh`）以及 `.deb`（在装有 `dpkg-deb` 的环境）。
+
 ## Windows libmpv
 
 项目通过 `third_party/media_kit` 保留 Windows 回调销毁修复，并通过 `third_party/media_kit_libs_windows_video` 固定本地 libmpv 包。不要用独立 `mpv.exe` 替换 `libmpv-2.dll`。

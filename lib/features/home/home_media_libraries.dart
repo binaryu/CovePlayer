@@ -491,7 +491,13 @@ class _MediaLibrariesState extends State<_MediaLibraries> {
       return Stack(
         children: [
           if (isEmpty)
-            _EmptyServers(onAdd: isWindowsDesktop ? null : widget.onAdd)
+            isWindowsDesktop
+                ? DesktopWelcomeView(
+                    onAddServer: () => unawaited(widget.onAdd()),
+                    onLocalMedia: () => unawaited(widget.onLocalMedia()),
+                    onRemoteMedia: () => unawaited(widget.onRemoteMedia()),
+                  )
+                : _EmptyServers(onAdd: widget.onAdd)
           else
             RefreshIndicator.adaptive(
               onRefresh: _refreshServerSummaries,

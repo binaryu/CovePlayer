@@ -44,6 +44,7 @@ import '../player/windows_external_mpv_config.dart';
 import '../../app/router.dart';
 import 'about_page.dart';
 import 'aggregate_home_page.dart';
+import 'desktop_welcome_view.dart';
 import 'cupertino_home_shell.dart';
 import 'forward_widget_pages.dart';
 import 'cupertino_home_components.dart';

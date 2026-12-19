@@ -1469,29 +1469,57 @@ class _CoveWindowsContentHeader extends StatelessWidget {
               child: const SizedBox.expand(),
             ),
           ),
-          CoveWindowsWindowButton(
-            icon: Icons.remove_rounded,
-            label: l10n?.text('最小化') ?? '最小化',
-            onPressed: CoveWindowsWindowControls.minimize,
-          ),
-          ValueListenableBuilder<bool>(
-            valueListenable: CoveWindowsWindowControls.maximizedState,
-            builder: (context, maximized, _) => CoveWindowsWindowButton(
-              icon: maximized
-                  ? Icons.filter_none_rounded
-                  : Icons.crop_square_rounded,
-              iconSize: maximized ? 12 : 14,
-              label: l10n?.text(maximized ? '还原' : '最大化') ?? '最大化',
-              onPressed: CoveWindowsWindowControls.toggleMaximize,
+          if (CoveWindowsWindowControls.supportsCustomCaptionButtons) ...[
+            CoveWindowsWindowButton(
+              icon: Icons.remove_rounded,
+              label: l10n?.text('最小化') ?? '最小化',
+              onPressed: CoveWindowsWindowControls.minimize,
             ),
-          ),
-          CoveWindowsWindowButton(
-            icon: Icons.close_rounded,
-            iconSize: 16,
-            label: l10n?.text('关闭') ?? '关闭',
-            onPressed: CoveWindowsWindowControls.close,
-            destructive: true,
-          ),
+            ValueListenableBuilder<bool>(
+              valueListenable: CoveWindowsWindowControls.maximizedState,
+              builder: (context, maximized, _) => CoveWindowsWindowButton(
+                icon: maximized
+                    ? Icons.filter_none_rounded
+                    : Icons.crop_square_rounded,
+                iconSize: maximized ? 12 : 14,
+                label: l10n?.text(maximized ? '还原' : '最大化') ?? '最大化',
+                onPressed: CoveWindowsWindowControls.toggleMaximize,
+              ),
+            ),
+            CoveWindowsWindowButton(
+              icon: Icons.close_rounded,
+              iconSize: 16,
+              label: l10n?.text('关闭') ?? '关闭',
+              onPressed: CoveWindowsWindowControls.close,
+              destructive: true,
+            ),
+          ] else ...[
+            if (!showSearch && onOpenCommandPalette != null)
+              CoveWindowsWindowButton(
+                key: const ValueKey('linux-command-palette-button'),
+                icon: Icons.search_rounded,
+                iconSize: 17,
+                label: l10n?.text('快速搜索 (Ctrl+K)') ?? '快速搜索 (Ctrl+K)',
+                onPressed: onOpenCommandPalette!,
+              ),
+            ValueListenableBuilder<bool>(
+              valueListenable: CoveWindowsWindowControls.fullscreenState,
+              builder: (context, fullscreen, _) => CoveWindowsWindowButton(
+                key: const ValueKey('linux-fullscreen-button'),
+                icon: fullscreen
+                    ? Icons.fullscreen_exit_rounded
+                    : Icons.fullscreen_rounded,
+                iconSize: 18,
+                label:
+                    l10n?.text(fullscreen ? '退出全屏 (F11)' : '全屏 (F11)') ??
+                    (fullscreen ? '退出全屏 (F11)' : '全屏 (F11)'),
+                onPressed: () => unawaited(
+                  CoveWindowsWindowControls.setFullscreen(!fullscreen),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
         ],
       ),
     );

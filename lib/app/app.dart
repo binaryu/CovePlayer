@@ -33,6 +33,7 @@ import 'cove_motion.dart';
 import 'cove_cupertino_design.dart';
 import 'cove_design_system.dart';
 import 'cove_fluent.dart';
+import 'windows_window_controls.dart';
 import 'cove_localizations.dart';
 import 'display_layout.dart';
 import 'device_capabilities.dart';
@@ -526,7 +527,28 @@ class _CovePlayerAppState extends State<CovePlayerApp>
                           child: CoveDesignSystemScope(
                             style: interfaceStyle,
                             child: useWindowsFluent
-                                ? CoveWindowsFluentTheme(child: child!)
+                                ? Builder(
+                                    builder: (context) {
+                                      final isDark =
+                                          Theme.of(context).brightness ==
+                                          Brightness.dark;
+                                      if (isLinuxDesktop) {
+                                        WidgetsBinding.instance
+                                            .addPostFrameCallback((_) {
+                                              unawaited(
+                                                CoveWindowsWindowControls
+                                                    .setWindowTheme(
+                                                      isDark: isDark,
+                                                    ),
+                                              );
+                                            });
+                                      }
+                                      return CoveWindowsFluentTheme(
+                                        accentColor: _preferences.accentColor,
+                                        child: child!,
+                                      );
+                                    },
+                                  )
                                 : useCupertino
                                 ? AppleMaterialTheme(
                                     compactMedia: false,

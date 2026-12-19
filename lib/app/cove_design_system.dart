@@ -43,7 +43,8 @@ class CoveDesignSystemScope extends InheritedWidget {
 
   static CoveInterfaceStyle get _fallbackStyle =>
       switch (defaultTargetPlatform) {
-        TargetPlatform.windows => CoveInterfaceStyle.fluent,
+        TargetPlatform.windows ||
+        TargetPlatform.linux => CoveInterfaceStyle.fluent,
         TargetPlatform.android when !DeviceCapabilities.isTelevision => CoveInterfaceStyle.cupertino,
         TargetPlatform.iOS => CoveInterfaceStyle.cupertino,
         _ => CoveInterfaceStyle.material3,

@@ -48,82 +48,82 @@ abstract final class CoveWindowsFluentTokens {
 
   static Color pageBackground(Brightness brightness) =>
       brightness == Brightness.dark
-      ? const Color(0xFF202020)
-      : const Color(0xFFF9F9F9);
+      ? const Color(0xFF121418)
+      : const Color(0xFFF7F8FA);
 
   static Color micaBackground(Brightness brightness) =>
       brightness == Brightness.dark
-      ? const Color(0xFF181818)
-      : const Color(0xFFF3F3F3);
+      ? const Color(0xFF0E1014)
+      : const Color(0xFFEFF1F5);
 
   static Color paneBackground(Brightness brightness) =>
       brightness == Brightness.dark
-      ? const Color(0xFF191919)
-      : const Color(0xFFF3F3F3);
+      ? const Color(0xFF0E1014)
+      : const Color(0xFFEFF1F5);
 
   static Color contentSurface(Brightness brightness) =>
       brightness == Brightness.dark
-      ? const Color(0xFF2B2B2B)
+      ? const Color(0xFF1B1F27)
       : const Color(0xFFFFFFFF);
 
   static Color contentSurfaceSecondary(Brightness brightness) =>
       brightness == Brightness.dark
-      ? const Color(0xFF333333)
-      : const Color(0xFFF1F1F1);
+      ? const Color(0xFF232833)
+      : const Color(0xFFF0F2F6);
 
   static Color elevatedHoverSurface(Brightness brightness) =>
       brightness == Brightness.dark
-      ? const Color(0xFF353535)
-      : const Color(0xFFEAEAEA);
+      ? const Color(0xFF272D3A)
+      : const Color(0xFFE6E9EF);
 
   static Color selectedPillSurface(Brightness brightness) =>
       brightness == Brightness.dark
-      ? Colors.white.withValues(alpha: 0.085)
-      : const Color(0xFFEAEAEA);
+      ? Colors.white.withValues(alpha: 0.09)
+      : const Color(0xFFE4E8F0);
 
   static Color selectedIndicatorColor(Brightness brightness) =>
       brightness == Brightness.dark
-      ? const Color(0xFFE5E7EB)
-      : const Color(0xFF333333);
+      ? const Color(0xFF60A5FA)
+      : const Color(0xFF2563EB);
 
   static Color cardBorderColor(Brightness brightness) =>
       brightness == Brightness.dark
-      ? Colors.white.withValues(alpha: 0.08)
-      : const Color(0xFFEAEAEA);
+      ? Colors.white.withValues(alpha: 0.075)
+      : const Color(0xFFE3E7EE);
 
   static Color chipSurface(Brightness brightness) =>
       brightness == Brightness.dark
-      ? Colors.white.withValues(alpha: 0.12)
-      : const Color(0xFFEFEFEF);
+      ? Colors.white.withValues(alpha: 0.11)
+      : const Color(0xFFEBEEF4);
 
   static Color glassSurface(Brightness brightness) =>
       brightness == Brightness.dark
-      ? const Color(0xCC242424)
+      ? const Color(0xCC181C24)
       : const Color(0xEBFFFFFF);
 
   static Color glassBorder(Brightness brightness) =>
       brightness == Brightness.dark
-      ? Colors.white.withValues(alpha: 0.12)
-      : Colors.black.withValues(alpha: 0.10);
+      ? Colors.white.withValues(alpha: 0.11)
+      : Colors.black.withValues(alpha: 0.08);
 
   static Color keycapSurface(Brightness brightness) =>
       brightness == Brightness.dark
-      ? const Color(0xFF2E2E2E)
+      ? const Color(0xFF222731)
       : const Color(0xFFFFFFFF);
 
   static Color keycapBorder(Brightness brightness) =>
       brightness == Brightness.dark
-      ? Colors.white.withValues(alpha: 0.16)
-      : const Color(0xFFDCDCDC);
+      ? Colors.white.withValues(alpha: 0.14)
+      : const Color(0xFFD6DBE4);
 
   static Color border(Brightness brightness) => brightness == Brightness.dark
-      ? const Color(0xFF383838)
-      : const Color(0xFFE5E5E5);
+      ? const Color(0xFF272D39)
+      : const Color(0xFFE1E5EC);
 
   static Color subtleBorder(Brightness brightness) =>
       brightness == Brightness.dark
-      ? Colors.white.withValues(alpha: 0.08)
-      : Colors.black.withValues(alpha: 0.08);
+      ? Colors.white.withValues(alpha: 0.07)
+      : Colors.black.withValues(alpha: 0.07);
 
   static fluent.Typography typography(Brightness brightness) {
     final base = fluent.Typography.fromBrightness(brightness: brightness);
@@ -228,9 +228,14 @@ class CoveWindowsWindowButton extends StatelessWidget {
 /// Supplies the Fluent tokens used by Windows-only Cove UI primitives while
 /// keeping the surrounding Material color mode in sync with the app setting.
 class CoveWindowsFluentTheme extends StatelessWidget {
-  const CoveWindowsFluentTheme({super.key, required this.child});
+  const CoveWindowsFluentTheme({
+    super.key,
+    required this.child,
+    this.accentColor,
+  });
 
   final Widget child;
+  final Color? accentColor;
 
   @override
   Widget build(BuildContext context) {
@@ -243,9 +248,20 @@ class CoveWindowsFluentTheme extends StatelessWidget {
     final contentSurfaceSecondary =
         CoveWindowsFluentTokens.contentSurfaceSecondary(brightness);
     final border = CoveWindowsFluentTokens.border(brightness);
+    final resolvedAccent = accentColor ?? const Color(0xFF3B82F6);
+    final fluentAccent = fluent.AccentColor.swatch({
+      'darkest': Color.lerp(resolvedAccent, Colors.black, 0.36)!,
+      'darker': Color.lerp(resolvedAccent, Colors.black, 0.24)!,
+      'dark': Color.lerp(resolvedAccent, Colors.black, 0.12)!,
+      'normal': resolvedAccent,
+      'light': Color.lerp(resolvedAccent, Colors.white, 0.14)!,
+      'lighter': Color.lerp(resolvedAccent, Colors.white, 0.28)!,
+      'lightest': Color.lerp(resolvedAccent, Colors.white, 0.42)!,
+    });
     final windowsMaterialTheme = materialTheme.copyWith(
       scaffoldBackgroundColor: pageBackground,
       colorScheme: materialTheme.colorScheme.copyWith(
+        primary: resolvedAccent,
         surface: pageBackground,
         surfaceContainerLowest: micaBackground,
         surfaceContainerLow: contentSurface,
@@ -267,7 +283,7 @@ class CoveWindowsFluentTheme extends StatelessWidget {
       child: fluent.FluentTheme(
         data: fluent.FluentThemeData(
           brightness: brightness,
-          accentColor: fluent.Colors.blue,
+          accentColor: fluentAccent,
           fontFamily: coveWindowsFontFamily,
           typography: fluentTypography,
           visualDensity: fluent.VisualDensity.standard,

@@ -1363,7 +1363,7 @@ class _SettingsTabState extends State<_SettingsTab> {
             ui.copyWith(forceHighestRefreshRate: value),
           ),
         ),
-      if (isWindowsDesktop) ...[
+      if (isWindowsOnly) ...[
         CoveSettingsSwitchTile(
           icon: Icons.brightness_high_outlined,
           title: context.l10n.text('HDR 视频字幕提亮'),
@@ -2144,7 +2144,7 @@ class _SettingsTabState extends State<_SettingsTab> {
           : null,
       onTap: () => _resetMpvAdvancedSettings(context),
     ),
-    if (isWindowsDesktop) ...[
+    if (isWindowsOnly) ...[
       CoveSettingsTile(
         icon: Icons.folder_open_outlined,
         title: context.l10n.text('外部 mpv 可执行文件'),
@@ -2217,13 +2217,14 @@ class _SettingsTabState extends State<_SettingsTab> {
       choices: _anime4kChoices(context),
       onSelected: preferences.setAnime4kMode,
     ),
-    CoveSettingsSwitchTile(
-      icon: Icons.auto_awesome_outlined,
-      title: context.l10n.text('gpu-next 渲染'),
-      subtitle: context.l10n.text('使用 libplacebo 新版 GPU 渲染路径'),
-      value: preferences.mpvGpuNextEnabled,
-      onChanged: preferences.setMpvGpuNextEnabled,
-    ),
+    if (isWindowsOnly)
+      CoveSettingsSwitchTile(
+        icon: Icons.auto_awesome_outlined,
+        title: context.l10n.text('gpu-next 渲染'),
+        subtitle: context.l10n.text('使用 libplacebo 新版 GPU 渲染路径'),
+        value: preferences.mpvGpuNextEnabled,
+        onChanged: preferences.setMpvGpuNextEnabled,
+      ),
     if (isWindowsDesktop) ...[
       CoveSettingsChoiceTile<MpvHdrToneMapping>(
         icon: Icons.hdr_on_outlined,
