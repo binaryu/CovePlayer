@@ -389,7 +389,8 @@ class _MediaDetailPageState extends State<MediaDetailPage> {
                   !detail.isPlayable ||
                   kIsWeb ||
                   (defaultTargetPlatform != TargetPlatform.android &&
-                      defaultTargetPlatform != TargetPlatform.windows)
+                      defaultTargetPlatform != TargetPlatform.windows &&
+                      defaultTargetPlatform != TargetPlatform.linux)
               ? null
               : () => _castToDevice(detail),
           selectedMediaSourceId: _selectedMediaSourceId,

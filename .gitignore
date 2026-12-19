@@ -74,6 +74,7 @@ app.*.map.json
 # MDK SDK archives and extracted native build dependencies
 /third_party/fvp/**/mdk-sdk/
 /third_party/fvp/**/*.7z
+/third_party/fvp/**/*.tar.xz
 /third_party/fvp/**/.cxx/
 /third_party/fvp/**/build/
 

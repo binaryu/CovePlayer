@@ -727,7 +727,8 @@ Future<void> startServerMediaPlayback(
       } on PlaybackException catch (error) {
         if (playbackEngine == PlayerEnginePreference.mpv ||
             (defaultTargetPlatform != TargetPlatform.android &&
-                defaultTargetPlatform != TargetPlatform.windows) ||
+                defaultTargetPlatform != TargetPlatform.windows &&
+                defaultTargetPlatform != TargetPlatform.linux) ||
             kIsWeb ||
             error.message != '当前媒体格式不受支持，服务器也没有提供转码流') {
           rethrow;

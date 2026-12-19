@@ -14,7 +14,9 @@ const _ssdpPort = 1900;
 const _searchTarget = 'urn:schemas-upnp-org:device:MediaRenderer:1';
 
 Future<List<WindowsDlnaDevice>> discover() async {
-  if (!Platform.isWindows && !Platform.isAndroid) return const [];
+  if (!Platform.isWindows && !Platform.isLinux && !Platform.isAndroid) {
+    return const [];
+  }
   const multicast = MethodChannel(CovePlatformChannels.dlnaMulticast);
   if (Platform.isAndroid) await multicast.invokeMethod<void>('acquire');
   try {
@@ -125,7 +127,7 @@ Future<void> play({
   String? subtitle,
   Duration startPosition = Duration.zero,
 }) async {
-  if (!Platform.isWindows && !Platform.isAndroid) {
+  if (!Platform.isWindows && !Platform.isLinux && !Platform.isAndroid) {
     throw UnsupportedError('DLNA casting is unavailable on this platform');
   }
   final metadata = _didlMetadata(title: title, subtitle: subtitle);

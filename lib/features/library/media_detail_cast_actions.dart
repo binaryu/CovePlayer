@@ -113,11 +113,13 @@ extension _MediaDetailCastActions on _MediaDetailPageState {
       }
       if (!kIsWeb &&
           (defaultTargetPlatform == TargetPlatform.windows ||
+              defaultTargetPlatform == TargetPlatform.linux ||
               defaultTargetPlatform == TargetPlatform.android)) {
         final devices = await WindowsDlnaCastService.discover();
         if (!mounted) return;
         if (devices.isEmpty &&
-            defaultTargetPlatform == TargetPlatform.windows) {
+            (defaultTargetPlatform == TargetPlatform.windows ||
+                defaultTargetPlatform == TargetPlatform.linux)) {
           throw const PlaybackException('未发现可用的投屏设备');
         }
         if (devices.isNotEmpty) {

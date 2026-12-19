@@ -45,7 +45,8 @@ class AppDataDirectory {
     bool Function(File)? markerExists,
   }) : _systemApplicationSupportDirectory =
            systemApplicationSupportDirectory ?? getApplicationSupportDirectory,
-       _isWindows = isWindows ?? (!kIsWeb && Platform.isWindows),
+       _isWindows =
+           isWindows ?? (!kIsWeb && (Platform.isWindows || Platform.isLinux)),
        _executableDirectoryOverride = executableDirectory,
        _executableArgumentsOverride = executableArguments,
        _portableModeOverride = portableMode,

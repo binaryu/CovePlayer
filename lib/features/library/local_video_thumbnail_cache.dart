@@ -59,7 +59,7 @@ class LocalVideoThumbnailCache {
       '${(await getTemporaryDirectory()).path}${Platform.pathSeparator}cove_video_thumbnails',
     );
     await directory.create(recursive: true);
-    final extension = Platform.isWindows ? 'png' : 'jpg';
+    final extension = (Platform.isWindows || Platform.isLinux) ? 'png' : 'jpg';
     final file = File(
       '${directory.path}${Platform.pathSeparator}$key.$extension',
     );
@@ -73,7 +73,7 @@ class LocalVideoThumbnailCache {
             'uri': uri.toString(),
             'treeUri': ?treeUri,
           })
-        : Platform.isWindows && uri.scheme == 'file'
+        : (Platform.isWindows || Platform.isLinux) && uri.scheme == 'file'
         ? await _windowsThumbnail(uri)
         : null;
     if (bytes == null || bytes.isEmpty) return null;

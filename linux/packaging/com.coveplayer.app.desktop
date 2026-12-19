@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=CovePlayer
+GenericName=Media Player
+Comment=Emby, Jellyfin, and local media player for Linux desktop
+Exec=cove_player %U
+Icon=com.coveplayer.app
+Terminal=false
+StartupNotify=true
+StartupWMClass=com.coveplayer.app
+Categories=AudioVideo;Video;Player;
+MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/mpeg;video/mp2t;video/x-flv;audio/mpeg;audio/flac;audio/ogg;audio/opus;audio/wav;audio/aac;x-scheme-handler/coveplayer;
+Keywords=Emby;Jellyfin;Video;Player;Media;

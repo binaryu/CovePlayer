@@ -10,5 +10,18 @@ bool get supportsDesktopPointerInteractions =>
       _ => false,
     };
 
-bool get isWindowsDesktop =>
+/// True only when running natively on Microsoft Windows.
+bool get isWindowsOnly =>
     !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+
+/// True only when running natively on Linux desktop.
+bool get isLinuxDesktop =>
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.linux;
+
+/// True for desktop shells sharing the modern sidebar + cinema layout.
+bool get isDesktopShell => isWindowsOnly || isLinuxDesktop;
+
+/// Shared desktop shell flag (Windows + Linux). Use [isWindowsOnly] for
+/// Win32-specific APIs such as custom caption buttons, external mpv handoff,
+/// taskbar thumbnails, or file associations.
+bool get isWindowsDesktop => isDesktopShell;

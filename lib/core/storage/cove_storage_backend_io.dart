@@ -9,6 +9,7 @@ import 'package:flutter_secure_storage_platform_interface/flutter_secure_storage
 import 'package:win32/win32.dart';
 
 import 'app_data_directory.dart';
+import 'linux_private_storage.dart';
 
 const _secureStorageFileName = 'flutter_secure_storage.dat';
 const _androidStorageFileName = 'cove_private_storage.json';
@@ -19,6 +20,24 @@ void installCoveStorageBackend() {
   if (Platform.isAndroid) {
     FlutterSecureStoragePlatform.instance = CoveAndroidPrivateStorage(
       appDataDirectory.applicationSupportDirectory(),
+    );
+    return;
+  }
+  if (Platform.isLinux) {
+    if (appDataDirectory.portableRequested) {
+      final dataDirectory =
+          appDataDirectory.portableRoot!.applicationSupportDirectory;
+      dataDirectory.createSync(recursive: true);
+      FlutterSecureStoragePlatform.instance = CoveLinuxResilientStorage(
+        primary: FlutterSecureStoragePlatform.instance,
+        dataDirectory: Future.value(dataDirectory),
+        forceFallback: true,
+      );
+      return;
+    }
+    FlutterSecureStoragePlatform.instance = CoveLinuxResilientStorage(
+      primary: FlutterSecureStoragePlatform.instance,
+      dataDirectory: appDataDirectory.applicationSupportDirectory(),
     );
     return;
   }

@@ -29,7 +29,7 @@ class WindowsMediaOpenCoordinator {
   var _initialized = false;
 
   void initialize() {
-    if (!Platform.isWindows || _initialized) return;
+    if ((!Platform.isWindows && !Platform.isLinux) || _initialized) return;
     _initialized = true;
     CoveWindowsWindowControls.registerOpenMediaRequestsChanged(
       _pendingCallback,
@@ -61,15 +61,18 @@ class WindowsMediaOpenCoordinator {
   }
 
   Future<void> _open(String request) async {
-    final parsedPath = WindowsMediaOpenRequest.pathFrom(request);
+    final parsedPath = WindowsMediaOpenRequest.pathFrom(
+      request,
+      posix: Platform.isLinux,
+    );
     if (parsedPath == null) {
-      _showFailure('Windows 打开请求不是受支持的本地媒体文件');
+      _showFailure('打开请求不是受支持的本地媒体文件');
       return;
     }
     final file = File(parsedPath).absolute;
     if (await FileSystemEntity.type(file.path, followLinks: false) !=
         FileSystemEntityType.file) {
-      _showFailure('Windows 打开的媒体文件不存在或不可用');
+      _showFailure('打开的媒体文件不存在或不可用');
       return;
     }
 
@@ -90,7 +93,7 @@ class WindowsMediaOpenCoordinator {
       await source.resolvePlayback(resource.ref);
       await source.queueFor(resource.ref);
     } on Object {
-      _showFailure('Windows 打开的媒体文件无法建立播放计划');
+      _showFailure('打开的媒体文件无法建立播放计划');
       return;
     }
 
@@ -111,7 +114,7 @@ class WindowsMediaOpenCoordinator {
             source: source,
             resource: resource,
             preferences: preferences,
-            failureMessage: 'Windows 打开的媒体文件无法播放',
+            failureMessage: '打开的媒体文件无法播放',
           ),
         ),
       ),

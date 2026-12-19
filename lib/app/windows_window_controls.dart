@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../player/platform_channel_contract.dart';
+import 'platform_interactions.dart';
 
 enum WindowsPlayerWindowMode { main, detached, pictureInPicture }
 
@@ -54,9 +55,22 @@ abstract final class CoveWindowsWindowControls {
   static AsyncCallback? _preparePlayerForOpenMedia;
 
   static bool get _supported =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.linux);
 
-  static bool get supportsOpenMediaAssociations => _supported;
+  static bool get supportsOpenMediaAssociations => isWindowsOnly;
+
+  static bool get supportsCustomCaptionButtons => isWindowsOnly;
+
+  static bool get supportsDetachedPlayerWindow => isWindowsOnly;
+
+  static bool get supportsSecondaryDisplayBlackout => isWindowsOnly;
+
+  static Future<void> setWindowTheme({required bool isDark}) {
+    if (!isLinuxDesktop) return Future<void>.value();
+    return _invokeWithArguments('setWindowTheme', isDark);
+  }
 
   /// Keeps Flutter chrome in sync with F11/Esc handled by the native runner.
   static void initialize() {
