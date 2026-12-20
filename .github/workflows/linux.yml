@@ -16,16 +16,8 @@ concurrency:
 
 jobs:
   build-linux:
-    name: Build Linux (${{ matrix.arch }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: ubuntu-latest
-            arch: x86_64
-          - runner: ubuntu-24.04-arm
-            arch: arm64
-    runs-on: ${{ matrix.runner }}
+    name: Build Linux (amd64)
+    runs-on: ubuntu-latest
     timeout-minutes: 45
 
     steps:
@@ -76,7 +68,7 @@ jobs:
       - name: Upload Linux artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: coveplayer-linux-${{ matrix.arch }}
+          name: coveplayer-linux-amd64
           path: |
             dist/*.tar.gz
             dist/*.deb
